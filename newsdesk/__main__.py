@@ -4,6 +4,7 @@
   fetch   fetch every feed once and print feed health
   data    refresh the official-statistics series in datasets.yaml
   serve   run the web UI on http://127.0.0.1:8765 and fetch in the background
+          --host 0.0.0.0 --server   how the home server runs it (see deploy/README.md)
 """
 import argparse
 import os
@@ -19,6 +20,9 @@ def main():
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["init", "fetch", "data", "serve"])
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--host", default="127.0.0.1", help="address to listen on (0.0.0.0: every interface)")
+    p.add_argument("--server", action="store_true",
+                   help="home-server mode: no Stop button, no Claude (script versions instead)")
     p.add_argument("--no-background", action="store_true", help="serve without scheduled fetching")
     args = p.parse_args()
 
@@ -38,11 +42,12 @@ def main():
     elif args.command == "serve":
         conn.close()
         from .app import create_app
-        app = create_app(BASE)
+        app = create_app(BASE, server_mode=args.server)
         if not args.no_background:
             app.start_scheduler()
-        print(f"newsdesk running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
-        app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False)
+        mode = " in server mode" if args.server else ""
+        print(f"newsdesk running{mode} at http://{args.host}:{args.port}  (Ctrl+C to stop)", flush=True)
+        app.run(host=args.host, port=args.port, debug=False, use_reloader=False)
 
 
 if __name__ == "__main__":

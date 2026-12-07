@@ -21,7 +21,7 @@
 <li class="lr-item">
   <a class="lr-t" href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a>
   <div class="lr-meta">
-    {% if it.author %}<span class="lr-by">by {{ it.author }}</span>{% if it.author_by %} <span class="muted small" title="The feed gave no byline; Claude found it by web search. Check it at the link.">(found by search)</span>{% endif %}
+    {% if it.author %}<span class="lr-by">by {{ it.author }}</span>{% if it.author_by == 'page' %} <span class="muted small" title="The feed gave no byline; it was read from the article page's own metadata.">(from the page)</span>{% elif it.author_by %} <span class="muted small" title="The feed gave no byline; Claude found it by web search. Check it at the link.">(found by search)</span>{% endif %}
     {% else %}<span class="muted">author not given by the outlet</span>{% endif %}
     · {% if it.source_id and sources.get(it.source_id) %}<a href="{{ url_for('source', sid=it.source_id) }}">{{ sources[it.source_id].name }}</a>{% else %}{{ it.outlet }}{% endif %}
     {% if it.via != 'your feeds' %}<span class="muted small">· via {{ it.via }}{% if it.collection %} (“{{ it.collection }}”){% endif %}</span>{% endif %}
@@ -56,7 +56,7 @@
     <p class="muted small">Your long-read outlets: {% for i in lrs.lr_ids %}<a href="{{ url_for('source', sid=i) }}">{{ sources[i].name if sources.get(i) else i }}</a>{{ ', ' if not loop.last }}{% else %}none yet{% endfor %}
       (<a href="{{ url_for('sources', show='long_reads') }}">change</a>).
       {% if lrs.written_by %}One-sentence explainers by {{ lrs.written_by }} from each piece's standfirst; bylines marked “found by search” came from its web search.
-      {% else %}Explainers are the outlet's own standfirst{% if not ai_ok %} (Claude can write one-sentence explainers when enabled){% endif %}.{% endif %}</p>
+      {% else %}Explainers are the first sentence of the outlet's own standfirst; bylines the feed left out are read from the article page's metadata.{% endif %}</p>
   </div>
   <h3 class="lr-featured-head" id="featured">Featured today</h3>
   {% endif %}

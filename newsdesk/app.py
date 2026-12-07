@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Flask, abort, g, redirect, render_template, request, url_for
 
-from . import ai, briefing as bf, smry, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
+from . import ai, briefing as bf, smry, xcheck, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
 from .db import connect, loads, now
 
 OWNERSHIP_LABELS = {
@@ -33,10 +33,13 @@ INDEPENDENCE = {
 }
 
 
-def create_app(base_dir):
+def create_app(base_dir, server_mode=False):
+    """server_mode: running on the home server (see deploy/): no Stop button, no Claude."""
     cfg = registry.load_config(base_dir)
+    cfg["server_mode"] = server_mode
     app = Flask(__name__)
     app.config["NEWSDESK"] = cfg
+    app.jinja_env.globals["server_mode"] = server_mode
     state = {"fetching": False, "last_run": None, "last_new": None}
 
     conn = connect(cfg["database"])
@@ -638,6 +641,9 @@ def create_app(base_dir):
                 refs, stories, data_ = bf.material(b, figs)
                 b["refs"] = refs
                 b["written"] = {"by": "digest", "sections": bf.fallback_text(b, refs, srcs)}
+                if b.get("long_reads"):      # bylines the feeds left out, from each page's metadata
+                    xcheck.fill_bylines(bf.all_items(b["long_reads"]),
+                                        app.config.get("NEWSDESK_GETTER", fetcher.http_get), cfg["user_agent"])
                 bf.save(c, b)
                 auto = (cfg.get("ai") or {}).get("briefing_auto", True)
                 if write and auto and ai.available(cfg)[0]:
@@ -655,10 +661,6 @@ def create_app(base_dir):
                                         "sections": out["sections"]}
                     else:
                         b["written"]["error"] = out.get("error")
-                    if b.get("long_reads"):
-                        lrs = b["long_reads"]
-                        bf.apply_written_list(lrs, ai.write_longread_list(cfg, bf.all_items(lrs)))
-                        bf.save(c, b)
                     if b.get("long_read"):
                         b["long_read"]["written"] = ai.write_longread(cfg, b["long_read"], srcs,
                                                                       texts.get("long_read"))
@@ -891,7 +893,10 @@ def create_app(base_dir):
                             it["text"] = r["text"]
                             it["read"] = True
                 story_jobs[cid] = "writing"
-                out = ai.write_story(cfg, arts[0]["title"], items)
+                if ai.available(cfg)[0]:
+                    out = ai.write_story(cfg, arts[0]["title"], items)
+                else:
+                    out = xcheck.story(arts[0]["title"], items)
                 data = {"out": out, "items": [{k: v for k, v in it.items() if k != "text"} for it in items],
                         "n_articles": len(arts)}
                 c.execute("INSERT OR REPLACE INTO story_briefs (cid, built, data) VALUES (?,?,?)",
@@ -907,8 +912,8 @@ def create_app(base_dir):
         story_brief_schema(conn)
         row = conn.execute("SELECT * FROM story_briefs WHERE cid=?", (cid,)).fetchone()
         ok, why = ai.available(cfg)
-        if row is None and ok and start and (cfg.get("ai") or {}).get("story_auto", True):
-            start_story_brief(cid)
+        if row is None and start and (not ok or (cfg.get("ai") or {}).get("story_auto", True)):
+            start_story_brief(cid)       # without Claude, the script cross-check runs instead
         return {"data": json.loads(row["data"]) if row else None, "built": row["built"] if row else None,
                 "status": story_jobs.get(cid), "ai_ok": ok, "ai_why": why, "cid": cid,
                 "smry_on": smry.enabled(cfg)}
@@ -967,6 +972,8 @@ def create_app(base_dir):
     @app.post("/quit")
     def quit_app():
         """Stop the local server (used by the footer button; the launcher starts it again)."""
+        if server_mode:
+            abort(403)     # on the server, systemd keeps it running: `sudo systemctl stop newsdesk`
         threading.Timer(0.5, lambda: os._exit(0)).start()
         return render_template("stopped.html")
 

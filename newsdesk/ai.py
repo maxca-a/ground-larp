@@ -68,6 +68,8 @@ def _claude_code_status():
 
 def available(cfg):
     """(usable?, reason)."""
+    if cfg.get("server_mode"):
+        return False, "Claude runs only on the laptop copy of Ground Larp; this server shows the script versions."
     if not (cfg.get("ai") or {}).get("enabled"):
         return False, "Claude writing is off. Set ai: {enabled: true} in config.yaml to allow it."
     if backend(cfg) == "claude_code":

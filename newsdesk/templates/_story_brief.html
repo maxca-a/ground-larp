@@ -1,12 +1,13 @@
 {# Summary and cross-check of one story. Reloaded by story.html/article.html until ready. #}
 {% set d = sb.data %}
-<section class="ai-box story-brief" id="brief" data-state="{{ 'done' if d or not sb.ai_ok else 'pending' }}" data-src="{{ url_for('story_brief', cid=sb.cid) }}">
+<section class="ai-box story-brief" id="brief" data-state="{{ 'done' if d or (not sb.ai_ok and not sb.status) else 'pending' }}" data-src="{{ url_for('story_brief', cid=sb.cid) }}">
   <h2>Summary and cross-check</h2>
   {% if d and d.out and d.out.sections %}
     {% set refs = {} %}{% for it in d['items'] %}{% set _ = refs.update({it.ref: it}) %}{% endfor %}
     {% macro chips(srcs_) -%}<span class="cites">{% for r in srcs_ %}{% set it = refs.get(r) %}{% if it %}<a href="{{ it.url }}" target="_blank" rel="noreferrer" title="{{ it.title }}">{{ it.outlet }}</a>{% endif %}{% endfor %}</span>{%- endmacro %}
     {% set S = d.out.sections %}
-    <h3>What happened</h3>
+    {% if d.out.script %}<p class="muted small">Compared by a script, not written: the outlets' own standfirsts, then the figures and names their texts share or disagree on. Figures are matched by the word after them, so read “differ” as a lead to check, not a verdict.</p>{% endif %}
+    <h3>{{ 'What the outlets say' if d.out.script else 'What happened' }}</h3>
     {% for p in S.summary %}<p class="brief-p">{{ p.text }} {{ chips(p.sources) }}</p>{% endfor %}
     <div class="xcheck">
       {% for key, label, cls in [('agree', 'Outlets agree', 'ok'), ('differ', 'Where they differ', 'warn'), ('single_source', 'Reported by only one outlet', 'single'), ('unknown', 'Still unknown', 'unk')] %}
@@ -17,13 +18,13 @@
       {% for it in d['items'] %}<li><a href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a> <span class="muted small">· {{ it.outlet }} · reliability {{ it.reliability }} · lean {{ it.lean }}{% if it.read %} · <b>read in full via smry</b>{% endif %}</span></li>{% endfor %}
     </ul></details>
     <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}" class="redo">
-      <span class="muted small">Written by {{ d.out.model }} {{ sb.built|ago }} from {{ d['items']|length }} outlets' coverage{% if d['items']|selectattr('read')|list %}, {{ d['items']|selectattr('read')|list|length }} read in full through smry{% endif %}, in its own words. Check what matters to you at the source.</span>
+      <span class="muted small">{{ 'Compared' if d.out.script else 'Written' }} by {{ d.out.model }} {{ sb.built|ago }} from {{ d['items']|length }} outlets' coverage{% if d['items']|selectattr('read')|list %}, {{ d['items']|selectattr('read')|list|length }} read in full through smry{% endif %}, in its own words. Check what matters to you at the source.</span>
       <button class="ghost tiny">Redo</button></form>
   {% elif d and d.out and d.out.error %}
     <p class="notice">Could not write it: {{ d.out.error }}</p>
     <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}"><button class="ghost">Try again</button></form>
   {% elif sb.status == 'reading' %}<p class="muted"><span class="spinner inline"></span> Reading the articles in full through smry…</p>
-  {% elif sb.status == 'writing' %}<p class="muted"><span class="spinner inline"></span> Claude is comparing the coverage… (about a minute)</p>
+  {% elif sb.status == 'writing' %}<p class="muted"><span class="spinner inline"></span> {{ 'Claude is comparing the coverage… (about a minute)' if sb.ai_ok else 'Comparing the coverage…' }}</p>
   {% elif not sb.ai_ok %}<p class="muted small">A summary and cross-check of this story need Claude: {{ sb.ai_why }}</p>
   {% else %}<p class="muted"><span class="spinner inline"></span> Preparing…</p>{% endif %}
 </section>

@@ -482,6 +482,48 @@ class NewsdeskTest(unittest.TestCase):
         c.post("/long-reads-aggregator/sunday-long-read", data={"on": "0"})
         self.assertIn("long_read_aggregators", read(os.path.join(self.dir, "config.yaml")))
 
+    def test_server_mode(self):
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        app = create_app(self.dir, server_mode=True)
+        c = app.test_client()
+        home = c.get("/").get_data(as_text=True)
+        self.assertNotIn("Stop Ground Larp", home)
+        self.assertEqual(c.post("/quit").status_code, 403)
+        from newsdesk import ai
+        self.assertFalse(ai.available(app.config["NEWSDESK"])[0])
+        self.assertIn("Stop Ground Larp", create_app(self.dir).test_client().get("/").get_data(as_text=True))
+
+
+class ScriptVersionsTest(unittest.TestCase):
+    def test_story_cross_check(self):
+        from newsdesk import xcheck
+        items = [
+            {"ref": "A1", "outlet": "BBC", "title": "Quake kills 120 people in Turkey",
+             "summary": "Rescuers in Turkey say 120 people died. President Erdogan visited Malatya."},
+            {"ref": "A2", "outlet": "Guardian", "title": "Turkey earthquake: 150 people dead",
+             "summary": "At least 150 people were killed, officials in Malatya said, and inflation is 40%."},
+            {"ref": "A3", "outlet": "Le Monde", "title": "Séisme en Turquie",
+             "summary": "Inflation at 40% complicates rebuilding, says Erdogan."},
+        ]
+        out = xcheck.story("Quake", items)
+        S = out["sections"]
+        self.assertTrue(out["script"])
+        self.assertTrue(any("people" in p["text"] and "120" in p["text"] and "150" in p["text"] for p in S["differ"]))
+        self.assertTrue(any(p["text"].startswith("40 percent") and p["sources"] == ["A2", "A3"] for p in S["agree"]))
+        self.assertTrue(any("Malatya" in p["text"] for p in S["agree"]))
+        self.assertEqual(S["summary"][0]["sources"], ["A1"])
+
+    def test_page_author(self):
+        from newsdesk import xcheck
+        ld = ('<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"NewsArticle",'
+              '"author":[{"@type":"Person","name":"Ann Writer"},{"@type":"Person","name":"Bo Author"}]}]}</script>')
+        self.assertEqual(xcheck.page_author(ld), "Ann Writer, Bo Author")
+        self.assertEqual(xcheck.page_author('<meta name="author" content="By Jane Doe">'), "Jane Doe")
+        self.assertEqual(xcheck.page_author('<meta property="article:author" content="https://fb.com/x">'), "")
+        items = [{"url": "https://ex.com/a", "author": ""}, {"url": "https://ex.com/b", "author": "Kept"}]
+        n = xcheck.fill_bylines(items, lambda u, ua: b'<meta name="author" content="Jane Doe">', "ua")
+        self.assertEqual((n, items[0]["author"], items[0]["author_by"], items[1]["author"]), (1, "Jane Doe", "page", "Kept"))
+
 
 if __name__ == "__main__":
     unittest.main()
