@@ -38,7 +38,7 @@ port 8765 on the router.**
 
 On the server it runs in *server mode* (`serve --host 0.0.0.0 --server`): no Stop button and no
 Claude. Instead of Claude, a story's cross-check is done by a script, the briefing is the plain
-digest and the Claude buttons are hidden. The laptop copy keeps Claude.
+digest and the Claude buttons explain that Claude runs only on the laptop. The laptop copy keeps Claude.
 
 ### Two kinds of files
 
