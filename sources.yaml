@@ -1,0 +1,1575 @@
+# Base source registry: the outlets you trust enough to follow by default.
+#
+# Each outlet records:
+#   ownership:   who owns it, who ultimately controls it, how it is funded, with citations.
+#                checked_on is set only when the facts were confirmed against the cited pages.
+#   reliability: one or more ratings, each naming the rater and linking to it.
+#                status: needs_review  -> seeded but not confirmed against the live rating page
+#                status: confirmed     -> you checked it (add checked_on: YYYY-MM-DD)
+#
+# Rating vocabulary below follows Wikipedia's "Perennial sources" list (WP:RSP): a running
+# consensus of Wikipedia editors about using an outlet as a citation. It is not a formal audit.
+# Add other raters (Ad Fontes Media, Media Bias/Fact Check, NewsGuard, …) as extra entries.
+#
+# Ownership types: public_broadcaster | state_owned | nonprofit | cooperative |
+#                  public_company | family_controlled | private_company | trust
+#
+# Feeds: URLs could not be tested where this was written. `python -m newsdesk fetch`
+# reports any that fail; replace those with the outlet's current RSS address.
+
+- id: bbc-news
+  name: BBC News
+  homepage: https://www.bbc.com/news
+  country: GB
+  region: International
+  domains: [bbc.com, bbc.co.uk]
+  feeds:
+  - https://feeds.bbci.co.uk/news/world/rss.xml
+  - https://feeds.bbci.co.uk/news/rss.xml
+  ownership:
+    owner: British Broadcasting Corporation
+    parent: UK public corporation established by Royal Charter
+    type: public_broadcaster
+    funding: UK television licence fee, plus commercial income (BBC Studios)
+    notes: Seeded from assistant knowledge, not re-checked. Verify against the BBC's charter page.
+    citations:
+    - {url: "https://www.bbc.com/aboutthebbc/governance/charter", title: "BBC: Charter and Agreement"}
+    independence: partial
+    independence_note: Public corporation under Royal Charter, funded by the licence fee; the government sets the charter and the fee
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Covers BBC News and documentaries; user-generated BBC projects excluded. Seen via a mirror of the list.
+    status: needs_review
+
+- id: npr
+  name: NPR
+  homepage: https://www.npr.org
+  country: US
+  region: North America
+  domains: [npr.org]
+  feeds:
+  - https://feeds.npr.org/1001/rss.xml
+  ownership:
+    owner: National Public Radio, Inc.
+    parent: Independent nonprofit membership organisation (member stations)
+    type: nonprofit
+    funding: Member-station fees, corporate sponsorship, donations. Federal CPB funding was rescinded in July 2025 and CPB announced it would wind down.
+    checked_on: 2026-12-04
+    notes: The funding change was checked; the membership structure was seeded from assistant knowledge.
+    citations:
+    - {url: "https://npr.org/2025/08/01/nx-s1-5489808/cpb-shut-down-public-broadcasting-trump", title: "NPR: Corporation for Public Broadcasting says it's shutting down", date: 2025-08-01}
+    - {url: "https://www.congress.gov/crs_external_products/R/PDF/R48545/R48545.12.pdf", title: "Congressional Research Service report R48545"}
+    independence: independent
+    independence_note: Nonprofit owned by its member stations; funded by stations, sponsors and donors
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: guardian
+  name: The Guardian
+  homepage: https://www.theguardian.com
+  country: GB
+  region: International
+  domains: [theguardian.com]
+  feeds:
+  - https://www.theguardian.com/world/rss
+  ownership:
+    owner: Guardian Media Group
+    parent: Scott Trust Limited (its shares carry no economic rights; dividends are forbidden)
+    type: trust
+    funding: Reader contributions, advertising, endowment
+    checked_on: 2026-12-04
+    notes: Ownership chain checked. The funding mix was seeded from assistant knowledge.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Scott_Trust_Limited", title: "Scott Trust Limited (Wikipedia)"}
+    - {url: "https://uploads.guim.co.uk/2025/04/24/Governance_Framework_%2802.04.2025%29.pdf", title: "Guardian Media Group governance framework", date: 2025-04-02}
+    independence: independent
+    independence_note: Owned by the Scott Trust, which exists to secure its editorial independence; no shareholders paid dividends
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Some sections, such as reader reviews, are excluded. Seen via a mirror of the list.
+    status: needs_review
+
+- id: al-jazeera-english
+  name: Al Jazeera English
+  homepage: https://www.aljazeera.com
+  country: QA
+  region: International
+  domains: [aljazeera.com]
+  feeds:
+  - https://www.aljazeera.com/xml/rss/all.xml
+  ownership:
+    owner: Al Jazeera Media Network
+    parent: State of Qatar
+    type: state_owned
+    funding: Qatari government (in full or in part). The network asserts editorial independence.
+    checked_on: 2026-12-04
+    notes: Sources differ on whether it is "state-owned" or "partially state-funded".
+    citations:
+    - {url: "https://www.allsides.com/blog/al-jazeera-state-funded", title: "AllSides: Al Jazeera state funded"}
+    independence: not
+    independence_note: Funded by the State of Qatar
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: English output is rated above Arabic. Some editors see bias on the Arab–Israeli conflict. Seen via a mirror of the list.
+    status: needs_review
+
+- id: nytimes
+  name: The New York Times
+  homepage: https://www.nytimes.com
+  country: US
+  region: North America
+  domains: [nytimes.com]
+  feeds:
+  - https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
+  ownership:
+    owner: "The New York Times Company (NYSE: NYT)"
+    parent: Ochs-Sulzberger family, controlling through Class B voting shares
+    type: family_controlled
+    funding: Subscriptions and advertising
+    notes: Seeded from assistant knowledge, not re-checked. Verify the share structure in the company's latest proxy statement.
+    citations:
+    - {url: "https://investors.nytco.com/", title: "NYT Company investor relations"}
+    independence: not
+    independence_note: Listed company controlled by the Ochs-Sulzberger family through voting shares
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: dw
+  name: Deutsche Welle
+  homepage: https://www.dw.com/en
+  country: DE
+  region: International
+  domains: [dw.com]
+  feeds:
+  - https://rss.dw.com/rdf/rss-en-all
+  ownership:
+    owner: Deutsche Welle (public-law broadcaster under the Deutsche Welle Act)
+    parent: Federal Republic of Germany
+    type: public_broadcaster
+    funding: German federal tax budget (about $447M in 2024, per Business Insider)
+    checked_on: 2026-12-04
+    citations:
+    - {url: "https://www.businessinsider.nl/trump-pulls-the-plug-on-voice-of-america-but-russia-and-china-keep-their-government-funded-broadcasters-on-air", title: "Business Insider: government-funded international broadcasters"}
+    independence: partial
+    independence_note: Public-law broadcaster funded from the German federal budget, with a legally independent board
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: france24
+  name: France 24
+  homepage: https://www.france24.com/en/
+  country: FR
+  region: International
+  domains: [france24.com]
+  feeds:
+  - https://www.france24.com/en/rss
+  ownership:
+    owner: France Médias Monde
+    parent: French state
+    type: state_owned
+    funding: French state subsidy (about $331M to France Médias Monde in 2024, per Business Insider)
+    checked_on: 2026-12-04
+    citations:
+    - {url: "https://www.businessinsider.nl/trump-pulls-the-plug-on-voice-of-america-but-russia-and-china-keep-their-government-funded-broadcasters-on-air", title: "Business Insider: government-funded international broadcasters"}
+    independence: partial
+    independence_note: Part of France Médias Monde, owned and funded by the French state, with statutory editorial independence
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: propublica
+  name: ProPublica
+  homepage: https://www.propublica.org
+  country: US
+  region: North America
+  domains: [propublica.org]
+  feeds:
+  - https://www.propublica.org/feeds/propublica/main
+  ownership:
+    owner: Pro Publica, Inc.
+    parent: Independent nonprofit newsroom
+    type: nonprofit
+    funding: Philanthropic foundations and individual donors
+    notes: Seeded from assistant knowledge, not re-checked.
+    citations:
+    - {url: "https://www.propublica.org/about/", title: "ProPublica: About"}
+    independence: independent
+    independence_note: Nonprofit newsroom funded by donations and foundations
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: new-yorker
+  name: The New Yorker
+  homepage: https://www.newyorker.com
+  country: US
+  region: North America
+  domains: [newyorker.com]
+  feeds:
+  - {url: "https://www.newyorker.com/feed/news", label: News and reporting}
+  - {url: "https://www.newyorker.com/feed/news/daily-comment", label: The Daily Comment}
+  ownership:
+    owner: Condé Nast
+    parent: Advance Publications (Newhouse family)
+    type: family_controlled
+    funding: Subscriptions, advertising
+    independence: not
+    independence_note: Part of Condé Nast, owned by the Newhouse family's Advance Publications
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_New_Yorker", title: "Wikipedia: The New Yorker"}
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: foreign-affairs
+  name: Foreign Affairs
+  homepage: https://www.foreignaffairs.com
+  country: US
+  region: North America
+  domains: [foreignaffairs.com]
+  feeds:
+  - https://www.foreignaffairs.com/rss.xml
+  ownership:
+    owner: Council on Foreign Relations
+    parent: Council on Foreign Relations (nonprofit think tank)
+    type: nonprofit
+    funding: Subscriptions, advertising, CFR
+    independence: partial
+    independence_note: Published by a think tank with corporate members
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Foreign_Affairs", title: "Wikipedia: Foreign Affairs"}
+  reliability: []
+
+- id: the-atlantic
+  name: The Atlantic
+  homepage: https://www.theatlantic.com
+  country: US
+  region: North America
+  domains: [theatlantic.com]
+  feeds:
+  - https://www.theatlantic.com/feed/all/
+  ownership:
+    owner: The Atlantic Monthly Group
+    parent: Emerson Collective (Laurene Powell Jobs), majority owner since 2017
+    type: private_company
+    funding: Subscriptions, advertising
+    independence: not
+    independence_note: Majority-owned by a billionaire's organisation
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Atlantic", title: "Wikipedia: The Atlantic"}
+  reliability: []
+
+- id: project-syndicate
+  name: Project Syndicate
+  homepage: https://www.project-syndicate.org
+  country: CZ
+  region: International
+  domains: [project-syndicate.org]
+  feeds:
+  - https://www.project-syndicate.org/rss
+  ownership:
+    owner: Project Syndicate
+    parent: Nonprofit association of member newspapers (Prague)
+    type: nonprofit
+    funding: Syndication fees, subscriptions, foundation grants
+    independence: independent
+    independence_note: Nonprofit; publishes commentary by economists and policymakers, who often hold office or interests
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Project_Syndicate", title: "Wikipedia: Project Syndicate"}
+  reliability: []
+
+- id: carbon-brief
+  name: Carbon Brief
+  homepage: https://www.carbonbrief.org
+  country: GB
+  region: International
+  domains: [carbonbrief.org]
+  feeds:
+  - https://www.carbonbrief.org/feed/
+  ownership:
+    owner: Carbon Brief Ltd
+    parent: Funded by the European Climate Foundation
+    type: nonprofit
+    funding: Foundation grant (European Climate Foundation)
+    independence: partial
+    independence_note: Single main funder, a climate philanthropy
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Carbon_Brief", title: "Wikipedia: Carbon Brief"}
+  reliability: []
+
+- id: our-world-in-data
+  name: Our World in Data
+  homepage: https://ourworldindata.org
+  country: GB
+  region: International
+  domains: [ourworldindata.org]
+  feeds:
+  - https://ourworldindata.org/atom.xml
+  ownership:
+    owner: Global Change Data Lab
+    parent: Nonprofit, with researchers at the University of Oxford
+    type: nonprofit
+    funding: Grants and donations
+    independence: independent
+    independence_note: Nonprofit research publication
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Our_World_in_Data", title: "Wikipedia: Our World in Data"}
+  reliability: []
+
+- id: le-grand-continent
+  name: Le Grand Continent
+  homepage: https://legrandcontinent.eu
+  country: FR
+  region: France
+  domains: [legrandcontinent.eu]
+  feeds:
+  - https://legrandcontinent.eu/fr/feed/
+  ownership:
+    owner: Groupe d'études géopolitiques
+    parent: Association founded at the École normale supérieure (Paris)
+    type: nonprofit
+    funding: Subscriptions, association funding
+    independence: independent
+    independence_note: Published by an independent association
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://fr.wikipedia.org/wiki/Le_Grand_Continent", title: "Wikipedia: Le Grand Continent"}
+  reliability: []
+
+- id: lrb
+  name: London Review of Books
+  homepage: https://www.lrb.co.uk
+  country: GB
+  region: Europe
+  domains: [lrb.co.uk]
+  feeds:
+  - https://www.lrb.co.uk/feeds/rss
+  ownership:
+    owner: LRB Ltd
+    parent: "To check: long backed by the Wilmers family's holdings"
+    type: private_company
+    funding: Subscriptions, advertising, owner support
+    independence: partial
+    independence_note: Privately held; check current ownership
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/London_Review_of_Books", title: "Wikipedia: London Review of Books"}
+  reliability: []
+
+- id: noema
+  name: Noema Magazine
+  homepage: https://www.noemamag.com
+  country: US
+  region: North America
+  domains: [noemamag.com]
+  feeds:
+  - https://www.noemamag.com/feed/
+  ownership:
+    owner: Berggruen Institute
+    parent: Berggruen Institute (nonprofit founded by Nicolas Berggruen)
+    type: nonprofit
+    funding: Berggruen Institute
+    independence: partial
+    independence_note: Funded by a billionaire's foundation
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Noema_Magazine", title: "Wikipedia: Noema Magazine"}
+  reliability: []
+
+- id: aeon
+  name: Aeon
+  homepage: https://aeon.co
+  country: AU
+  region: International
+  domains: [aeon.co]
+  feeds:
+  - https://aeon.co/feed.rss
+  ownership:
+    owner: Aeon Media Group
+    parent: Not-for-profit educational charity
+    type: nonprofit
+    funding: Donations and grants
+    independence: independent
+    independence_note: Not-for-profit
+    notes: Seeded from assistant knowledge on 2026-12-07; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Aeon_(digital_magazine)", title: "Wikipedia: Aeon"}
+  reliability: []
+
+- id: ars-technica
+  name: Ars Technica
+  homepage: https://arstechnica.com
+  country: US
+  region: North America
+  domains: [arstechnica.com]
+  feeds:
+  - https://feeds.arstechnica.com/arstechnica/index
+  ownership:
+    owner: Condé Nast
+    parent: Advance Publications (Newhouse family)
+    type: family_controlled
+    funding: Advertising and subscriptions
+    notes: Seeded from assistant knowledge, not re-checked.
+    citations: []
+    independence: not
+    independence_note: Owned by Condé Nast (Advance Publications, Newhouse family)
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: fox-news
+  name: Fox News
+  homepage: https://www.foxnews.com
+  country: US
+  region: North America
+  domains: [foxnews.com]
+  feeds:
+  - https://moxie.foxnews.com/google-publisher/latest.xml
+  ownership:
+    owner: "Fox Corporation (Nasdaq: FOX, FOXA)"
+    parent: Murdoch family trust. Under the September 2025 settlement, a new trust (beneficiaries Lachlan, Grace and Chloe Murdoch) gives Lachlan Murdoch voting control until 2050.
+    type: family_controlled
+    funding: Cable carriage fees and advertising
+    checked_on: 2026-12-04
+    citations:
+    - {url: "https://www.npr.org/2025/09/08/nx-s1-5534435/rupert-murdoch-fox-news-family-succession-lachlan", title: "NPR: Murdoch family succession deal", date: 2025-09-08}
+    - {url: "https://www.axios.com/2025/09/08/murdoch-family-trust-lachlan-news-corp", title: "Axios: Murdoch family resolves succession battle", date: 2025-09-08}
+    independence: not
+    independence_note: Owned by Fox Corporation, controlled by the Murdoch family trust
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally unreliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Scope is politics and science coverage, per a 2024 discussion. Other topics have a separate status, so check the live page. Fox's local affiliates are rated separately.
+    status: needs_review
+
+- id: economist
+  name: The Economist
+  homepage: https://www.economist.com
+  country: GB
+  region: International
+  domains: [economist.com]
+  feeds:
+  - https://www.economist.com/latest/rss.xml
+  ownership:
+    owner: The Economist Group
+    parent: "Dispersed. Exor (Agnelli family) holds about 43.4%. Smith Financial (Stephen Smith) bought the Rothschild family's ~26.9% stake (reported March 2026). No holder may vote more than 20%."
+    type: private_company
+    funding: Subscriptions and advertising
+    checked_on: 2026-12-04
+    citations:
+    - {url: "https://www.axios.com/2026/03/17/economist-sale-rothschild-stephen-smith", title: "Axios: Rothschild family sells stake to Stephen Smith", date: 2026-03-17}
+    - {url: "https://www.irishtimes.com/business/2026/03/17/canadian-billionaire-stephen-smith-buys-27-stake-in-the-economist/", title: "Irish Times: Stephen Smith buys 27% stake", date: 2026-03-17}
+    independence: partial
+    independence_note: No holder may vote more than 20%; independent trustees protect editorial independence; Exor (Agnelli family) is the largest shareholder
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: pbs-newshour
+  name: PBS News
+  homepage: https://www.pbs.org/newshour/
+  country: US
+  region: North America
+  domains: [pbs.org]
+  feeds:
+  - https://www.pbs.org/newshour/feeds/rss/headlines
+  ownership:
+    owner: NewsHour Productions LLC
+    parent: WETA (Washington public broadcaster)
+    type: nonprofit
+    funding: Underwriting, foundations, viewers. Federal CPB funding was rescinded in July 2025.
+    notes: The funding change was checked; the WETA ownership was seeded from assistant knowledge.
+    citations:
+    - {url: "https://npr.org/2025/08/01/nx-s1-5489808/cpb-shut-down-public-broadcasting-trump", title: "NPR: Corporation for Public Broadcasting says it's shutting down", date: 2025-08-01}
+    independence: independent
+    independence_note: Produced by public broadcaster WETA, a nonprofit
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+# AP and Reuters publish no public RSS, so they are read through Google News
+# searches limited to their own domains. Links then go through news.google.com.
+- id: ap
+  name: Associated Press
+  homepage: https://apnews.com
+  country: US
+  region: International
+  domains: [apnews.com]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:apnews.com+when:1d&hl=en-US&gl=US&ceid=US:en", label: "AP via Google News"}
+  ownership:
+    owner: The Associated Press
+    parent: Not-for-profit cooperative owned by its US member news organisations
+    type: cooperative
+    funding: Licensing its content to news organisations
+    notes: Seeded from assistant knowledge, not re-checked.
+    citations:
+    - {url: "https://www.ap.org/about/", title: "AP: About"}
+    independence: independent
+    independence_note: Not-for-profit cooperative owned by its member news organisations
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: reuters
+  name: Reuters
+  homepage: https://www.reuters.com
+  country: GB
+  region: International
+  domains: [reuters.com]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:reuters.com+when:1d&hl=en-US&gl=US&ceid=US:en", label: "Reuters via Google News"}
+  ownership:
+    owner: "Thomson Reuters Corporation (NYSE/TSX: TRI)"
+    parent: "The Woodbridge Company (Thomson family), roughly 70% of common shares as of March 2026 according to an aggregator. The SEC Schedule 13D/A filing is the authoritative source."
+    type: family_controlled
+    funding: News licensing (Reuters is one part of Thomson Reuters)
+    checked_on: 2026-12-04
+    citations:
+    - {url: "https://www.sec.gov/Archives/edgar/data/1075124/000095017025054942/0000950170-25-054942-index.htm", title: "SEC: Woodbridge Schedule 13D/A (2025)"}
+    - {url: "https://simplywall.st/stocks/us/commercial-services/nasdaq-tri/thomson-reuters/ownership", title: "Simply Wall St: Thomson Reuters ownership"}
+    independence: partial
+    independence_note: Owned by Thomson Reuters (Thomson family control); the Reuters Trust Principles and Founders Share Company protect editorial independence
+  reliability:
+  - rater: Wikipedia Perennial sources (WP:RSP)
+    rating: Generally reliable
+    url: https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources
+    notes: Seeded from assistant knowledge.
+    status: needs_review
+
+- id: mediapart
+  name: Mediapart
+  homepage: https://www.mediapart.fr
+  country: FR
+  region: France
+  domains: [mediapart.fr]
+  feeds:
+  - https://www.mediapart.fr/articles/feed
+  ownership:
+    owner: Société éditrice de Mediapart
+    parent: Fonds pour une presse libre (nonprofit endowment fund, since 2019)
+    type: endowment_fund
+    funding: Subscriptions only; no advertising, no subsidies
+    independence: independent
+    independence_note: Owned by a nonprofit endowment fund; funded only by subscribers
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Mediapart", title: "Wikipedia: Mediapart"}
+  reliability: []
+  lean: {rating: Left-wing, rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/Mediapart", status: needs_review}
+
+- id: monde-diplomatique
+  name: Le Monde diplomatique
+  homepage: https://www.monde-diplomatique.fr
+  country: FR
+  region: France
+  domains: [monde-diplomatique.fr, mondediplo.com]
+  feeds:
+  - https://www.monde-diplomatique.fr/rss/
+  - https://mondediplo.com/backend
+  ownership:
+    owner: SA Le Monde diplomatique
+    parent: 51% Groupe Le Monde; 49% its staff association (Association Gunter Holzmann) and readers' association (Les Amis du Monde diplomatique)
+    type: employee_owned
+    funding: Sales and subscriptions, reader donations
+    independence: partial
+    independence_note: Groupe Le Monde holds a majority, but staff and readers hold a blocking minority
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Le_Monde_diplomatique", title: "Wikipedia: Le Monde diplomatique"}
+  reliability: []
+  lean: {rating: Left (alter-globalisation), rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/Le_Monde_diplomatique", status: needs_review}
+
+- id: alternatives-economiques
+  name: Alternatives Économiques
+  homepage: https://www.alternatives-economiques.fr
+  country: FR
+  region: France
+  domains: [alternatives-economiques.fr]
+  feeds:
+  - https://www.alternatives-economiques.fr/rss.xml
+  ownership:
+    owner: Alternatives Économiques SCOP
+    parent: Workers' cooperative (SCOP) owned by its staff, with a readers' association
+    type: cooperative
+    funding: Subscriptions and sales
+    independence: independent
+    independence_note: Cooperative owned by its employees and readers (the Wikipedia infobox for this outlet contains an evident error; check the outlet's own page)
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Alternatives_économiques", title: "Wikipedia: Alternatives économiques"}
+  reliability: []
+
+- id: blast
+  name: Blast
+  homepage: https://www.blast-info.fr
+  country: FR
+  region: France
+  domains: [blast-info.fr]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:blast-info.fr+when:3d&hl=fr&gl=FR&ceid=FR:fr", label: Blast via Google News}
+  ownership:
+    owner: Blast (founded 2021 by Denis Robert)
+    parent: Founders and supporters
+    type: reader_funded
+    funding: Crowdfunding and reader donations; no advertising
+    independence: independent
+    independence_note: Reader-funded, no advertiser or industrial owner
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Blast_(média)", title: "Wikipedia: Blast (média)"}
+  reliability: []
+
+- id: jacobin
+  name: Jacobin
+  homepage: https://jacobin.com
+  country: US
+  region: North America
+  domains: [jacobin.com, jacobinmag.com]
+  feeds:
+  - https://jacobin.com/feed/
+  ownership:
+    owner: Jacobin (founded 2010 by Bhaskar Sunkara)
+    parent: Founder-led publisher
+    type: reader_funded
+    funding: Mainly print and digital subscriptions
+    independence: independent
+    independence_note: No corporate or billionaire owner; subscriber-funded
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Jacobin_(magazine)", title: "Wikipedia: Jacobin (magazine)"}
+  reliability: []
+  lean: {rating: Left (socialist), rater: "Self-description: \"socialist perspectives on politics, economics, and culture\"", url: "https://jacobin.com", status: needs_review}
+
+- id: le-monde
+  name: Le Monde
+  homepage: https://www.lemonde.fr
+  country: FR
+  region: France
+  domains: [lemonde.fr]
+  feeds:
+  - https://www.lemonde.fr/rss/une.xml
+  - https://www.lemonde.fr/en/rss/une.xml
+  - {url: "https://www.lemonde.fr/les-decodeurs/rss_full.xml", label: Les Décodeurs (data analysis)}
+  - {url: "https://www.lemonde.fr/idees/rss_full.xml", label: Idées (opinion)}
+  ownership:
+    owner: Société éditrice du Monde (Groupe Le Monde)
+    parent: Majority held by Xavier Niel's Fonds pour l'indépendance de la presse and Matthieu Pigasse; journalists' society holds approval rights
+    type: private_company
+    funding: Subscriptions, advertising
+    independence: partial
+    independence_note: Controlled by wealthy shareholders, with a journalists' society holding approval rights over control changes
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Le_Monde", title: "Wikipedia: Le Monde"}
+  reliability: []
+
+- id: rfi
+  name: RFI
+  homepage: https://www.rfi.fr/en/
+  country: FR
+  region: International
+  domains: [rfi.fr]
+  feeds:
+  - https://www.rfi.fr/en/rss
+  ownership:
+    owner: France Médias Monde
+    parent: French state
+    type: state_owned
+    funding: Public funding
+    independence: partial
+    independence_note: Owned and funded by the French state, with statutory editorial independence
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Radio_France_Internationale", title: "Wikipedia: Radio France Internationale"}
+  reliability: []
+
+- id: the-hindu
+  name: The Hindu
+  homepage: https://www.thehindu.com
+  country: IN
+  region: South Asia
+  domains: [thehindu.com]
+  feeds:
+  - https://www.thehindu.com/news/national/feeder/default.rss
+  ownership:
+    owner: Kasturi & Sons Ltd (The Hindu Group)
+    parent: Kasturi family
+    type: family_controlled
+    funding: Sales, advertising
+    independence: not
+    independence_note: Family-owned company
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Hindu", title: "Wikipedia: The Hindu"}
+  reliability: []
+  lean: {rating: Centre-left, rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/The_Hindu", status: needs_review}
+
+- id: indian-express
+  name: The Indian Express
+  homepage: https://indianexpress.com
+  country: IN
+  region: South Asia
+  domains: [indianexpress.com]
+  feeds:
+  - https://indianexpress.com/feed/
+  ownership:
+    owner: Indian Express Ltd
+    parent: Goenka family
+    type: family_controlled
+    funding: Sales, advertising
+    independence: not
+    independence_note: Family-owned company
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Indian_Express", title: "Wikipedia: The Indian Express"}
+  reliability: []
+
+- id: scroll
+  name: Scroll.in
+  homepage: https://scroll.in
+  country: IN
+  region: South Asia
+  domains: [scroll.in]
+  feeds:
+  - https://feeds.feedburner.com/ScrollinArticles.rss
+  ownership:
+    owner: SCSN Pvt Ltd
+    parent: Privately held
+    type: private_company
+    funding: Memberships, advertising
+    independence: partial
+    independence_note: Privately held digital outlet; describes itself as independent
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Scroll.in", title: "Wikipedia: Scroll.in"}
+  reliability: []
+
+- id: the-wire
+  name: The Wire (India)
+  homepage: https://thewire.in
+  country: IN
+  region: South Asia
+  domains: [thewire.in]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:thewire.in+when:2d&hl=en-US&gl=US&ceid=US:en", label: The Wire via Google News}
+  ownership:
+    owner: Foundation for Independent Journalism
+    parent: Nonprofit company (Section 8)
+    type: nonprofit
+    funding: Reader donations and grants
+    independence: independent
+    independence_note: Owned by a nonprofit foundation; reader-funded
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Wire_(India)", title: "Wikipedia: The Wire (India)"}
+  reliability: []
+
+- id: newslaundry
+  name: Newslaundry
+  homepage: https://www.newslaundry.com
+  country: IN
+  region: South Asia
+  domains: [newslaundry.com]
+  feeds:
+  - https://www.newslaundry.com/feed
+  ownership:
+    owner: Newslaundry Media Pvt Ltd
+    parent: Founders
+    type: reader_funded
+    funding: Reader subscriptions; no advertising
+    independence: independent
+    independence_note: Subscriber-funded, no advertising
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Newslaundry", title: "Wikipedia: Newslaundry"}
+  reliability: []
+
+- id: dawn
+  name: Dawn
+  homepage: https://www.dawn.com
+  country: PK
+  region: South Asia
+  domains: [dawn.com]
+  feeds:
+  - https://www.dawn.com/feeds/home
+  ownership:
+    owner: Dawn Media Group
+    parent: Haroon family (Pakistan Herald Publications)
+    type: family_controlled
+    funding: Sales, advertising
+    independence: not
+    independence_note: Family-owned media group
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Dawn_(newspaper)", title: "Wikipedia: Dawn (newspaper)"}
+  reliability: []
+
+- id: cna
+  name: CNA
+  homepage: https://www.channelnewsasia.com
+  country: SG
+  region: Southeast & East Asia
+  domains: [channelnewsasia.com]
+  feeds:
+  - https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml
+  ownership:
+    owner: Mediacorp
+    parent: Temasek Holdings (Singapore state investment company)
+    type: state_owned
+    funding: Advertising, public service funding
+    independence: not
+    independence_note: Owned by the Singapore state through Temasek
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/CNA_(news_network)", title: "Wikipedia: CNA (news network)"}
+  reliability: []
+
+- id: rappler
+  name: Rappler
+  homepage: https://www.rappler.com
+  country: PH
+  region: Southeast & East Asia
+  domains: [rappler.com]
+  feeds:
+  - https://www.rappler.com/feed/
+  ownership:
+    owner: Rappler Holdings Corporation
+    parent: Majority held by its journalist-founders (incl. Maria Ressa)
+    type: journalist_owned
+    funding: Memberships, grants, advertising
+    independence: independent
+    independence_note: Majority owned by its journalists
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Rappler", title: "Wikipedia: Rappler"}
+  reliability: []
+
+- id: bangkok-post
+  name: Bangkok Post
+  homepage: https://www.bangkokpost.com
+  country: TH
+  region: Southeast & East Asia
+  domains: [bangkokpost.com]
+  feeds:
+  - https://www.bangkokpost.com/rss/data/topstories.xml
+  ownership:
+    owner: Bangkok Post PCL
+    parent: 'Listed company (SET: POST)'
+    type: public_company
+    funding: Sales, advertising
+    independence: not
+    independence_note: Listed company
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Bangkok_Post", title: "Wikipedia: Bangkok Post"}
+  reliability: []
+
+- id: jakarta-post
+  name: The Jakarta Post
+  homepage: https://www.thejakartapost.com
+  country: ID
+  region: Southeast & East Asia
+  domains: [thejakartapost.com]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:thejakartapost.com+when:2d&hl=en-US&gl=US&ceid=US:en", label: Jakarta Post via Google News}
+  ownership:
+    owner: PT Bina Media Tenggara
+    parent: Kompas Gramedia Group
+    type: private_company
+    funding: Sales, advertising
+    independence: not
+    independence_note: Part of the Kompas Gramedia conglomerate
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Jakarta_Post", title: "Wikipedia: The Jakarta Post"}
+  reliability: []
+
+- id: the-diplomat
+  name: The Diplomat
+  homepage: https://thediplomat.com
+  country: JP
+  region: Southeast & East Asia
+  domains: [thediplomat.com]
+  feeds:
+  - https://thediplomat.com/feed/
+  ownership:
+    owner: Diplomat Media Inc.
+    parent: Privately held
+    type: private_company
+    funding: Subscriptions, advertising
+    independence_note: Ownership details not checked
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Diplomat_(magazine)", title: "Wikipedia: The Diplomat (magazine)"}
+  reliability: []
+
+- id: japan-times
+  name: The Japan Times
+  homepage: https://www.japantimes.co.jp
+  country: JP
+  region: Southeast & East Asia
+  domains: [japantimes.co.jp]
+  feeds:
+  - https://www.japantimes.co.jp/feed/
+  ownership:
+    owner: The Japan Times Ltd
+    parent: News2u Holdings, Inc.
+    type: private_company
+    funding: Subscriptions, advertising
+    independence: not
+    independence_note: Owned by a holding company
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Japan_Times", title: "Wikipedia: The Japan Times"}
+  reliability: []
+  lean: {rating: Centre, rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/The_Japan_Times", status: needs_review}
+
+- id: times-of-israel
+  name: The Times of Israel
+  homepage: https://www.timesofisrael.com
+  country: IL
+  region: Middle East
+  domains: [timesofisrael.com]
+  feeds:
+  - https://www.timesofisrael.com/feed/
+  ownership:
+    owner: The Times of Israel Ltd
+    parent: Co-founded by editor David Horovitz and investor Seth Klarman
+    type: private_company
+    funding: Advertising, memberships
+    independence: not
+    independence_note: Backed by a single wealthy investor
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Times_of_Israel", title: "Wikipedia: The Times of Israel"}
+  reliability: []
+  lean: {rating: Centre, rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/The_Times_of_Israel", status: needs_review}
+
+- id: middle-east-eye
+  name: Middle East Eye
+  homepage: https://www.middleeasteye.net
+  country: GB
+  region: Middle East
+  domains: [middleeasteye.net]
+  feeds:
+  - https://www.middleeasteye.net/rss
+  ownership:
+    owner: M.E.E. Ltd
+    parent: Not fully disclosed
+    type: private_company
+    funding: Not fully disclosed
+    independence_note: Ownership and funding are not fully disclosed
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Middle_East_Eye", title: "Wikipedia: Middle East Eye"}
+  reliability: []
+
+- id: daily-maverick
+  name: Daily Maverick
+  homepage: https://www.dailymaverick.co.za
+  country: ZA
+  region: Africa
+  domains: [dailymaverick.co.za]
+  feeds:
+  - https://www.dailymaverick.co.za/dmrss/
+  ownership:
+    owner: Daily Maverick (Pty) Ltd
+    parent: Privately held
+    type: private_company
+    funding: Reader memberships (Maverick Insider), advertising
+    independence_note: Ownership details not checked
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Daily_Maverick", title: "Wikipedia: Daily Maverick"}
+  reliability: []
+
+- id: premium-times
+  name: Premium Times
+  homepage: https://www.premiumtimesng.com
+  country: NG
+  region: Africa
+  domains: [premiumtimesng.com]
+  feeds:
+  - https://www.premiumtimesng.com/feed
+  ownership:
+    owner: Premium Times Services Ltd
+    parent: Founded by journalist Dapo Olorunyomi
+    type: journalist_owned
+    funding: Advertising, grants
+    independence: independent
+    independence_note: Founded and run by journalists; ownership not re-checked
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Premium_Times", title: "Wikipedia: Premium Times"}
+  reliability: []
+
+- id: allafrica
+  name: AllAfrica
+  homepage: https://allafrica.com
+  country: US
+  region: Africa
+  domains: [allafrica.com]
+  feeds:
+  - https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf
+  ownership:
+    owner: AllAfrica Global Media
+    parent: Privately held
+    type: private_company
+    funding: Advertising, licensing
+    independence_note: Aggregator of African outlets; ownership not checked
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/AllAfrica", title: "Wikipedia: AllAfrica"}
+  reliability: []
+
+- id: der-spiegel
+  name: Der Spiegel (International)
+  homepage: https://www.spiegel.de/international/
+  country: DE
+  region: Europe
+  domains: [spiegel.de]
+  feeds:
+  - https://www.spiegel.de/international/index.rss
+  ownership:
+    owner: Spiegel-Verlag
+    parent: 50.5% its employees (KG), 25.5% Augstein heirs, 24% Gruner + Jahr (Bertelsmann)
+    type: employee_owned
+    funding: Sales, subscriptions, advertising
+    independence: partial
+    independence_note: Majority owned by its employees; a quarter belongs to Bertelsmann
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Der_Spiegel", title: "Wikipedia: Der Spiegel"}
+  reliability: []
+
+- id: el-pais
+  name: El País (English)
+  homepage: https://english.elpais.com
+  country: ES
+  region: Europe
+  domains: [elpais.com]
+  feeds:
+  - https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada
+  ownership:
+    owner: Ediciones El País
+    parent: PRISA (listed media group)
+    type: public_company
+    funding: Sales, subscriptions, advertising
+    independence: not
+    independence_note: Owned by the listed PRISA group
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/El_País", title: "Wikipedia: El País"}
+  reliability: []
+  lean: {rating: Centre-left, rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/El_País", status: needs_review}
+
+- id: financial-times
+  name: Financial Times
+  homepage: https://www.ft.com
+  country: GB
+  region: International
+  domains: [ft.com]
+  feeds:
+  - https://www.ft.com/rss/home
+  - {url: "https://www.ft.com/the-big-read?format=rss", label: The Big Read}
+  - {url: "https://www.ft.com/opinion?format=rss", label: Opinion}
+  - {url: "https://www.ft.com/martin-wolf?format=rss", label: Martin Wolf column (economic analysis)}
+  ownership:
+    owner: The Financial Times Ltd
+    parent: Nikkei Inc.
+    type: private_company
+    funding: Subscriptions, advertising
+    independence: not
+    independence_note: Owned by Nikkei
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Financial_Times", title: "Wikipedia: Financial Times"}
+  reliability: []
+  lean: {rating: Centre to centre-right, rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/Financial_Times", status: needs_review}
+
+- id: balkan-insight
+  name: Balkan Insight
+  homepage: https://balkaninsight.com
+  country: RS
+  region: Europe
+  domains: [balkaninsight.com]
+  feeds:
+  - https://balkaninsight.com/feed/
+  ownership:
+    owner: Balkan Investigative Reporting Network (BIRN)
+    parent: Network of nonprofit organisations
+    type: nonprofit
+    funding: Grants and donations
+    independence: independent
+    independence_note: Published by a nonprofit network
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Balkan_Insight", title: "Wikipedia: Balkan Insight"}
+  reliability: []
+
+- id: euobserver
+  name: EUobserver
+  homepage: https://euobserver.com
+  country: BE
+  region: Europe
+  domains: [euobserver.com]
+  feeds:
+  - https://euobserver.com/feed/
+  ownership:
+    owner: EUobserver.com ASBL
+    parent: Nonprofit association
+    type: nonprofit
+    funding: Subscriptions, grants
+    independence: independent
+    independence_note: Nonprofit association
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/EUobserver", title: "Wikipedia: EUobserver"}
+  reliability: []
+
+- id: kyiv-independent
+  name: The Kyiv Independent
+  homepage: https://kyivindependent.com
+  country: UA
+  region: Europe
+  domains: [kyivindependent.com]
+  feeds:
+  - https://kyivindependent.com/news-archive/rss/
+  ownership:
+    owner: The Kyiv Independent
+    parent: Owned by its journalists
+    type: journalist_owned
+    funding: Reader memberships, grants
+    independence: independent
+    independence_note: Journalist-owned and reader-funded
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Kyiv_Independent", title: "Wikipedia: The Kyiv Independent"}
+  reliability: []
+
+- id: meduza
+  name: Meduza
+  homepage: https://meduza.io/en
+  country: LV
+  region: Europe
+  domains: [meduza.io]
+  feeds:
+  - https://meduza.io/rss/en/all
+  ownership:
+    owner: Medusa Project SIA (Latvia)
+    parent: Its journalists and editors
+    type: journalist_owned
+    funding: Reader donations, grants
+    independence: independent
+    independence_note: Exiled Russian outlet run by its journalists; reader-funded
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Meduza", title: "Wikipedia: Meduza"}
+  reliability: []
+
+- id: csmonitor
+  name: The Christian Science Monitor
+  homepage: https://www.csmonitor.com
+  country: US
+  region: North America
+  domains: [csmonitor.com]
+  feeds:
+  - https://rss.csmonitor.com/feeds/all
+  ownership:
+    owner: Christian Science Publishing Society
+    parent: The First Church of Christ, Scientist
+    type: nonprofit
+    funding: Subscriptions, church support
+    independence: partial
+    independence_note: Owned by a church, editorially separate
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Christian_Science_Monitor", title: "Wikipedia: The Christian Science Monitor"}
+  reliability: []
+
+- id: cbc-news
+  name: CBC News
+  homepage: https://www.cbc.ca/news
+  country: CA
+  region: North America
+  domains: [cbc.ca]
+  feeds:
+  - https://www.cbc.ca/webfeed/rss/rss-topstories
+  ownership:
+    owner: Canadian Broadcasting Corporation
+    parent: Federal Crown corporation
+    type: public_broadcaster
+    funding: Parliamentary appropriation, advertising
+    independence: partial
+    independence_note: Public broadcaster at arm's length from government
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/CBC_News", title: "Wikipedia: CBC News"}
+  reliability: []
+
+- id: texas-tribune
+  name: The Texas Tribune
+  homepage: https://www.texastribune.org
+  country: US
+  region: North America
+  domains: [texastribune.org]
+  feeds:
+  - https://feeds.texastribune.org/feeds/main/
+  ownership:
+    owner: The Texas Tribune
+    parent: Nonprofit
+    type: nonprofit
+    funding: Members, foundations, sponsors
+    independence: independent
+    independence_note: Nonprofit newsroom
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Texas_Tribune", title: "Wikipedia: The Texas Tribune"}
+  reliability: []
+
+- id: calmatters
+  name: CalMatters
+  homepage: https://calmatters.org
+  country: US
+  region: North America
+  domains: [calmatters.org]
+  feeds:
+  - https://calmatters.org/feed/
+  ownership:
+    owner: CalMatters
+    parent: Nonprofit
+    type: nonprofit
+    funding: Donations and foundations
+    independence: independent
+    independence_note: Nonprofit newsroom
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/CalMatters", title: "Wikipedia: CalMatters"}
+  reliability: []
+
+- id: the-markup
+  name: The Markup
+  homepage: https://themarkup.org
+  country: US
+  region: North America
+  domains: [themarkup.org]
+  feeds:
+  - https://themarkup.org/feeds/rss.xml
+  ownership:
+    owner: CalMatters
+    parent: Nonprofit
+    type: nonprofit
+    funding: Donations and foundations
+    independence: independent
+    independence_note: Nonprofit; part of CalMatters
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Markup", title: "Wikipedia: The Markup"}
+  reliability: []
+
+- id: reveal
+  name: Reveal (CIR)
+  homepage: https://revealnews.org
+  country: US
+  region: North America
+  domains: [revealnews.org]
+  feeds:
+  - https://revealnews.org/feed/
+  ownership:
+    owner: The Center for Investigative Reporting
+    parent: Nonprofit
+    type: nonprofit
+    funding: Donations and foundations
+    independence: independent
+    independence_note: Nonprofit newsroom
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Center_for_Investigative_Reporting", title: "Wikipedia: The Center for Investigative Reporting"}
+  reliability: []
+
+- id: buenos-aires-times
+  name: Buenos Aires Times
+  homepage: https://www.batimes.com.ar
+  country: AR
+  region: Latin America
+  domains: [batimes.com.ar]
+  feeds:
+  - https://www.batimes.com.ar/feed
+  ownership:
+    owner: Editorial Perfil
+    parent: Jorge Fontevecchia
+    type: family_controlled
+    funding: Sales, advertising
+    independence: not
+    independence_note: Part of the Perfil group
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Perfil", title: "Wikipedia: Perfil"}
+  reliability: []
+
+- id: abc-australia
+  name: ABC News (Australia)
+  homepage: https://www.abc.net.au/news
+  country: AU
+  region: Oceania
+  domains: [abc.net.au]
+  feeds:
+  - https://www.abc.net.au/news/feed/2942460/rss.xml
+  ownership:
+    owner: Australian Broadcasting Corporation
+    parent: Federal statutory corporation
+    type: public_broadcaster
+    funding: Federal government funding
+    independence: partial
+    independence_note: Public broadcaster at arm's length from government
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/ABC_News_(Australia)", title: "Wikipedia: ABC News (Australia)"}
+  reliability: []
+
+- id: the-conversation
+  name: The Conversation
+  homepage: https://theconversation.com
+  country: AU
+  region: International
+  domains: [theconversation.com]
+  feeds:
+  - https://theconversation.com/global/articles.atom
+  ownership:
+    owner: The Conversation Media Group
+    parent: Nonprofit, funded by universities
+    type: nonprofit
+    funding: Universities, foundations, donations
+    independence: independent
+    independence_note: Nonprofit; articles written by academics
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Conversation_(website)", title: "Wikipedia: The Conversation (website)"}
+  reliability: []
+
+- id: rest-of-world
+  name: Rest of World
+  homepage: https://restofworld.org
+  country: US
+  region: International
+  domains: [restofworld.org]
+  feeds:
+  - https://restofworld.org/feed/latest
+  ownership:
+    owner: Rest of World Media Inc.
+    parent: Nonprofit founded by Sophie Schmidt
+    type: nonprofit
+    funding: Philanthropy, mainly its founder's
+    independence: partial
+    independence_note: Nonprofit, but mostly funded by one wealthy founder
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Rest_of_World", title: "Wikipedia: Rest of World"}
+  reliability: []
+
+- id: icij
+  name: ICIJ
+  homepage: https://www.icij.org
+  country: US
+  region: International
+  domains: [icij.org]
+  feeds:
+  - https://www.icij.org/feed/
+  ownership:
+    owner: International Consortium of Investigative Journalists
+    parent: Nonprofit
+    type: nonprofit
+    funding: Donations and foundations
+    independence: independent
+    independence_note: Nonprofit network of journalists
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/International_Consortium_of_Investigative_Journalists", title: "Wikipedia: International Consortium of Investigative Journalists"}
+  reliability: []
+
+- id: occrp
+  name: OCCRP
+  homepage: https://www.occrp.org
+  country: NL
+  region: International
+  domains: [occrp.org]
+  feeds:
+  - https://www.occrp.org/en/feed
+  ownership:
+    owner: Organized Crime and Corruption Reporting Project
+    parent: Nonprofit
+    type: nonprofit
+    funding: Grants, including from governments, and foundations
+    independence: partial
+    independence_note: Nonprofit; a large share of its funding has come from governments
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Organized_Crime_and_Corruption_Reporting_Project", title: "Wikipedia: Organized Crime and Corruption Reporting Project"}
+  reliability: []
+
+- id: bellingcat
+  name: Bellingcat
+  homepage: https://www.bellingcat.com
+  country: NL
+  region: International
+  domains: [bellingcat.com]
+  feeds:
+  - https://www.bellingcat.com/feed/
+  ownership:
+    owner: Stichting Bellingcat
+    parent: Dutch foundation
+    type: nonprofit
+    funding: Donations, grants, workshops
+    independence: independent
+    independence_note: Nonprofit foundation
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Bellingcat", title: "Wikipedia: Bellingcat"}
+  reliability: []
+
+- id: inside-climate-news
+  name: Inside Climate News
+  homepage: https://insideclimatenews.org
+  country: US
+  region: International
+  domains: [insideclimatenews.org]
+  feeds:
+  - https://insideclimatenews.org/feed/
+  ownership:
+    owner: Inside Climate News
+    parent: Nonprofit
+    type: nonprofit
+    funding: Donations and foundations
+    independence: independent
+    independence_note: Nonprofit newsroom
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Inside_Climate_News", title: "Wikipedia: Inside Climate News"}
+  reliability: []
+
+- id: grist
+  name: Grist
+  homepage: https://grist.org
+  country: US
+  region: International
+  domains: [grist.org]
+  feeds:
+  - https://grist.org/feed/
+  ownership:
+    owner: Grist Magazine, Inc.
+    parent: Nonprofit
+    type: nonprofit
+    funding: Donations and foundations
+    independence: independent
+    independence_note: Nonprofit newsroom
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Grist_(magazine)", title: "Wikipedia: Grist (magazine)"}
+  reliability: []
+
+- id: mongabay
+  name: Mongabay
+  homepage: https://news.mongabay.com
+  country: US
+  region: International
+  domains: [mongabay.com]
+  feeds:
+  - https://news.mongabay.com/feed/
+  ownership:
+    owner: Mongabay.org
+    parent: Nonprofit
+    type: nonprofit
+    funding: Donations and foundations
+    independence: independent
+    independence_note: Nonprofit environmental newsroom
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Mongabay", title: "Wikipedia: Mongabay"}
+  reliability: []
+
+- id: kff-health-news
+  name: KFF Health News
+  homepage: https://kffhealthnews.org
+  country: US
+  region: North America
+  domains: [kffhealthnews.org, kff.org]
+  feeds:
+  - https://kffhealthnews.org/feed/
+  ownership:
+    owner: KFF
+    parent: Nonprofit health policy organisation
+    type: nonprofit
+    funding: KFF endowment
+    independence: independent
+    independence_note: Editorially independent program of a nonprofit
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/KFF_(health_policy_organization)", title: "Wikipedia: KFF (health policy organization)"}
+  reliability: []
+
+- id: nature-news
+  name: Nature (news)
+  homepage: https://www.nature.com/news
+  country: GB
+  region: International
+  domains: [nature.com]
+  feeds:
+  - https://www.nature.com/nature.rss
+  ownership:
+    owner: Springer Nature
+    parent: Listed company (Springer Nature AG & Co. KGaA)
+    type: public_company
+    funding: Subscriptions, article fees
+    independence: not
+    independence_note: Owned by a listed publisher
+    notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Nature_(journal)", title: "Wikipedia: Nature (journal)"}
+  reliability: []

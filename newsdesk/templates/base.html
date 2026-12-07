@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Ground Larp{% endblock %} · Ground Larp</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+<script>/* apply the saved theme before the page paints */
+try {
+  var t = new URLSearchParams(location.search).get('theme');
+  if (t) localStorage.setItem('gl-theme', t);
+  document.documentElement.dataset.theme = t || localStorage.getItem('gl-theme') || 'sober';
+} catch (e) {}
+</script>
+</head>
+<body>
+{% set ep = request.endpoint %}
+<header class="site">
+  <div class="topbar">
+    <div class="wrap">
+      <span class="today">{{ today }}</span>
+      <label class="theme-pick">Theme
+        <select id="theme-select" aria-label="Theme">
+          <option value="sober">Sober</option><option value="dark">Dark</option><option value="oldschool">Old school</option>
+          <option value="goofy">Goofy</option><option value="cat">Cat</option><option value="candy">Candy</option>
+        </select></label>
+      <form method="post" action="{{ url_for('fetch_now') }}" class="fetch">
+        <span>{% if state.fetching %}Fetching…{% elif state.last_run %}Updated {{ state.last_run|ago }} · +{{ state.last_new }} new{% endif %}</span>
+        <button>Fetch now</button>
+      </form>
+    </div>
+  </div>
+  <div class="mainbar">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('index') }}"><img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt=""><span class="wordmark">Ground <b>Larp</b></span></a>
+      <nav class="primary">
+        <a href="{{ url_for('briefing') }}" class="{{ 'on' if ep in ('briefing', 'briefing_settings') }}">Briefing</a>
+        <a href="{{ url_for('long_reads') }}" class="{{ 'on' if ep in ('long_reads', 'long_read') }}">Long reads</a>
+        <a href="{{ url_for('index') }}" class="{{ 'on' if ep in ('index', 'story', 'article') }}">Stories</a>
+        <a href="{{ url_for('sources') }}" class="{{ 'on' if ep in ('sources', 'source') }}">Sources</a>
+        <a href="{{ url_for('journalists') }}" class="{{ 'on' if ep in ('journalists', 'journalist', 'edit_journalist', 'new_journalist') }}">Journalists</a>
+        <a href="{{ url_for('datasets') }}" class="{{ 'on' if ep in ('datasets', 'dataset') }}">Data</a>
+      </nav>
+      <form class="search" action="{{ url_for('search') }}" method="get" role="search">
+        <input name="q" placeholder="Ask about anything in the news…" value="{{ request.args.get('q', '') if ep == 'search' else '' }}" aria-label="Search">
+        <button aria-label="Search">Search</button>
+      </form>
+    </div>
+  </div>
+  {% if ep in ('index', 'tabs') %}
+  {% set cur = request.args.get('topic', '') %}
+  <nav class="sections"><div class="wrap">
+    <a href="{{ url_for('index', days=request.args.get('days'), outlets=request.args.get('outlets')) }}" class="{{ 'on' if not cur and ep == 'index' }}">Top news</a>
+    {% for t in topics_all %}<a href="{{ url_for('index', topic=t, days=request.args.get('days'), outlets=request.args.get('outlets')) }}" class="{{ 'on' if t == cur and ep == 'index' }}">{{ t|capitalize }}</a>{% endfor %}
+    <a href="{{ url_for('tabs') }}" class="edit-tabs {{ 'on' if ep == 'tabs' }}">+ Edit tabs</a>
+  </div></nav>
+  {% endif %}
+</header>
+<main class="wrap">{% block body %}{% endblock %}</main>
+<footer class="site"><div class="wrap">
+  <span class="brand small"><img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt=""><span class="wordmark">Ground <b>Larp</b></span></span>
+  <span>Headlines, summaries and pictures come from each publisher's RSS feed or link-preview image; read full articles on the publisher's site.</span>
+  <form method="post" action="{{ url_for('quit_app') }}" class="quit"><button class="ghost" title="Stop the local server. The desktop icon starts it again.">Stop Ground Larp</button></form>
+</div></footer>
+<div class="cat-mascot" aria-hidden="true"></div>
+<script>
+(function () {
+  var sel = document.getElementById('theme-select');
+  if (!sel) return;
+  sel.value = document.documentElement.dataset.theme || 'sober';
+  sel.addEventListener('change', function () {
+    document.documentElement.dataset.theme = sel.value;
+    try { localStorage.setItem('gl-theme', sel.value); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

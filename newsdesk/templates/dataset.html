@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ d.name or d.id }}{% endblock %}
+{% block body %}
+<h1>{{ d.name or d.id }}</h1>
+<dl class="facts">
+  <dt>Provider (API)</dt><dd>{{ d.provider }} · series <code>{{ d.series }}</code>{% if d.country %} · {{ d.country }}{% endif %}</dd>
+  <dt>Produced by</dt><dd>{{ d.source_org or '—' }}</dd>
+  <dt>Units</dt><dd>{{ d.units or '—' }}</dd>
+  <dt>Definition / methodology</dt><dd class="method">{{ d.methodology or '— (refresh to load)' }}</dd>
+  <dt>Human-readable page</dt><dd>{% if d.docs_url %}<a href="{{ d.docs_url }}" target="_blank" rel="noreferrer">{{ d.docs_url }}</a>{% endif %}</dd>
+  <dt>Exact API request</dt><dd><code>{{ d.api_url or '—' }}</code></dd>
+  <dt>Retrieved</dt><dd>{{ d.retrieved|short or 'never' }} UTC{% if d.last_error %} · <span class="warn">{{ d.last_error }}</span>{% endif %}</dd>
+</dl>
+<p class="muted">Suggested citation: {{ d.source_org or d.provider }}, “{{ d.name or d.series }}”, via {{ d.provider }} API ({{ d.docs_url }}), retrieved {{ (d.retrieved or '')[:10] }}.</p>
+<table class="narrow"><tr><th>Date</th><th>Value</th></tr>
+{% for o in obs %}<tr><td>{{ o.date }}</td><td class="num">{{ '%.2f'|format(o.value) if o.value is not none else '—' }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% from '_macros.html' import source_badge, lean_meter with context %}
+{# The facts line for a journalist: employer (with its ratings), beat, lean. #}
+{% macro person_head(j) -%}
+{%- set p = j.p -%}
+<div class="person-head">
+  <div class="avatar" aria-hidden="true">{{ p.name.split()|map('first')|join('')|upper|truncate(2, true, '') }}</div>
+  <div>
+    <h3><a href="{{ url_for('journalist', jid=p.id) }}">{{ p.name }}</a></h3>
+    <div class="muted">{{ p.role or 'Journalist' }}{% if p.outlet_name or j.outlet %} · {{ j.outlet.name if j.outlet else p.outlet_name }}{% endif %}{% if p.country %} · {{ p.country }}{% endif %}</div>
+  </div>
+</div>
+<dl class="pfacts">
+  <dt>Works for</dt><dd>{% if j.outlet %}{{ source_badge(j.outlet) }}{% else %}{{ p.outlet_name or '—' }}{% endif %}</dd>
+  <dt>Covers</dt><dd>{{ p.beat or '—' }}</dd>
+  <dt>Lean</dt><dd>{% if p.lean.rating %}<span class="leanword">{{ p.lean.rating }}</span> <span class="muted small">per {% if p.lean.url %}<a href="{{ p.lean.url }}" target="_blank" rel="noreferrer">{{ p.lean.rater }}</a>{% else %}{{ p.lean.rater }}{% endif %}{% if p.lean.status != 'confirmed' %} · needs review{% endif %}</span>
+    {% elif j.outlet and (j.outlet.lean_manual.rating or j.outlet.scores.lean) %}<span class="muted small">No personal rating. Employer:
+      {% if j.outlet.lean_manual.rating %}{{ j.outlet.lean_manual.rating }}{% else %}{{ lean_meter(j.outlet.scores.lean.score, j.outlet.scores.lean.band.label ~ ' US audience') }} {{ j.outlet.scores.lean.band.label }} audience{% endif %}</span>
+    {% else %}<span class="muted small">No rating</span>{% endif %}</dd>
+</dl>
+{%- endmacro %}
+
+{% macro talk_chips(j) -%}
+{% if j.talk.tabs or j.talk.words or j.talk.hashtags %}
+<div class="talk">
+  {% for t in j.talk.tabs %}<a class="chip tab" href="{{ url_for('journalists', beat=t) }}">{{ t }}</a>{% endfor %}
+  {% for h in j.talk.hashtags %}<span class="chip">#{{ h }}</span>{% endfor %}
+  {% for w in j.talk.words %}<span class="chip plain">{{ w }}</span>{% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro post_item(x) -%}
+<li class="post"><a href="{{ x.url }}" target="_blank" rel="noreferrer">{{ x.text or '(no text)' }}</a>
+  <span class="muted small">{{ x.platform|capitalize }} · <time title="{{ x.published|short }} UTC">{{ x.published|ago }}</time></span></li>
+{%- endmacro %}
+
+{% macro links(p) -%}
+<div class="plinks">
+  {% if p.bluesky %}<a href="https://bsky.app/profile/{{ p.bluesky }}" target="_blank" rel="noreferrer">Bluesky ↗</a>{% endif %}
+  {% if p.mastodon %}{% set mu = p.mastodon.lstrip('@').split('@') %}<a href="https://{{ mu[1] }}/@{{ mu[0] }}" target="_blank" rel="noreferrer">Mastodon ↗</a>{% endif %}
+  {% if p.x %}<a href="https://x.com/{{ p.x }}" target="_blank" rel="noreferrer" title="X offers no free feed: posts are not collected">X ↗</a>{% endif %}
+  {% if p.substack %}<a href="{{ p.substack if p.substack.startswith('http') else ('https://' ~ p.substack if '.' in p.substack else 'https://' ~ p.substack ~ '.substack.com') }}" target="_blank" rel="noreferrer">Substack ↗</a>{% endif %}
+  {% if p.website %}<a href="{{ p.website }}" target="_blank" rel="noreferrer">Website ↗</a>{% endif %}
+</div>
+{%- endmacro %}

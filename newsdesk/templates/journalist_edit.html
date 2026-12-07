@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit ' ~ e.name if original_id else 'Add journalist' }}{% endblock %}
+{% block body %}
+<div class="kicker">{{ 'Edit journalist' if original_id else 'New journalist' }}</div>
+<h1>{{ e.name or 'New journalist' }}</h1>
+<p class="muted">Saved to <code>journalists.yaml</code> (comments kept; previous version in <code>journalists.yaml.bak</code>).</p>
+{% if error %}<p class="error-box">{{ error }}</p>{% endif %}
+{% if found is defined %}
+<div class="found-box">
+  <b>Found for “{{ e.name }}”</b> — check it's the right person, fill any gaps, then Save.
+  <ul>{% for f, v, where in found %}{% if f == 'error' %}<li class="warn small">{{ v }}</li>{% else %}<li><span class="muted">{{ f }}:</span> {{ v }} <span class="muted small">· {{ where }}</span></li>{% endif %}{% else %}<li class="muted">Nothing found automatically. Fill in what you know.</li>{% endfor %}</ul>
+  {% if lookup.substack_latest %}<p class="small">Latest Substack post: “{{ lookup.substack_latest }}”</p>{% endif %}
+  {% if lookup.wikidata %}<p class="small muted">Wikidata entry: <a href="https://www.wikidata.org/wiki/{{ lookup.wikidata }}" target="_blank" rel="noreferrer">{{ lookup.wikidata }}</a></p>{% endif %}
+</div>
+{% endif %}
+<form method="post" class="editor" action="{{ url_for('edit_journalist', jid=original_id) if original_id else url_for('new_journalist') }}">
+  <fieldset><legend>Who</legend>
+    <div class="row2">
+      <label>Name<input name="name" value="{{ e.name }}" required></label>
+      <label>ID <span class="hint">leave empty to make one from the name</span><input name="id" value="{{ e.id }}" pattern="[a-z0-9][a-z0-9\-]*"></label>
+    </div>
+    <div class="row2">
+      <label>Works for <span class="hint">pick one of your outlets…</span><select name="outlet"><option value="">— not in my sources</option>
+        {% for s in outlets %}<option value="{{ s.id }}" {{ 'selected' if e.outlet == s.id }}>{{ s.name }}</option>{% endfor %}</select></label>
+      <label>…or type the employer<input name="outlet_name" value="{{ e.outlet_name }}" placeholder="e.g. Freelance, own newsletter"></label>
+    </div>
+    <div class="row2">
+      <label>Role<input name="role" value="{{ e.role }}" placeholder="e.g. Investigations editor"></label>
+      <label>Country<input name="country" value="{{ e.country }}" maxlength="3"></label>
+    </div>
+    <label>Covers<input name="beat" value="{{ e.beat }}" placeholder="e.g. AI, climate policy, South Asia"></label>
+  </fieldset>
+  <fieldset><legend>Where they post</legend>
+    <div class="row3">
+      <label>Bluesky handle<input name="bluesky" value="{{ e.bluesky }}" placeholder="name.bsky.social"></label>
+      <label>Mastodon<input name="mastodon" value="{{ e.mastodon }}" placeholder="@user@server.social"></label>
+      <label>X handle <span class="hint">link only</span><input name="x" value="{{ e.x }}"></label>
+    </div>
+    <div class="row2">
+      <label>Substack <span class="hint">name or address, e.g. paulkrugman</span><input name="substack" value="{{ e.substack }}"></label>
+      <label>Website<input name="website" type="url" value="{{ e.website }}"></label>
+    </div>
+    <label>Notes<textarea name="notes" rows="2">{{ e.notes }}</textarea></label>
+  </fieldset>
+  <fieldset><legend>Lean (optional, cited)</legend>
+    <p class="muted">Only fill this in from a source you can point to (their own statements, a published study, a media-bias rater).</p>
+    <div class="row2">
+      <label>Rating<input name="lean_rating" value="{{ e.lean.rating }}" list="leans"></label>
+      <label>Rated by<input name="lean_rater" value="{{ e.lean.rater }}"></label>
+    </div>
+    <datalist id="leans"><option>Left</option><option>Centre-left</option><option>Centre</option><option>Centre-right</option><option>Right</option></datalist>
+    <div class="row2">
+      <label>Link<input name="lean_url" type="url" value="{{ e.lean.url }}"></label>
+      <label>Status<select name="lean_status"><option value="needs_review" {{ 'selected' if e.lean.status != 'confirmed' }}>needs review</option><option value="confirmed" {{ 'selected' if e.lean.status == 'confirmed' }}>confirmed</option></select></label>
+    </div>
+  </fieldset>
+  <div class="actions"><button>Save</button><a href="{{ url_for('journalist', jid=original_id) if original_id else url_for('journalists') }}">Cancel</a></div>
+</form>
+{% if original_id %}
+<form method="post" action="{{ url_for('remove_journalist', jid=original_id) }}" class="danger-zone" onsubmit="return window.confirm('Remove {{ e.name }}?')">
+  <span class="muted">Removes them from <code>journalists.yaml</code> and deletes their collected posts.</span>
+  <button class="danger">Remove</button>
+</form>
+{% endif %}
+{% endblock %}

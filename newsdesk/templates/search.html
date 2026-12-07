@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import source_badge with context %}
+{% from '_rmacros.html' import news_item, expert_item, number_block, pictures, wiki_block, ai_block with context %}
+{% block title %}{{ q or 'Search' }}{% endblock %}
+{% block body %}
+<form class="bigsearch" action="{{ url_for('search') }}" method="get">
+  <input name="q" value="{{ q }}" placeholder="e.g. Why are French bond yields rising? · India monsoon crop prices · AI chip export controls" autofocus>
+  <select name="lang" aria-label="Language of sources"><option value="en">English sources</option><option value="fr" {{ 'selected' if r and r.lang == 'fr' }}>Sources en français</option></select>
+  <button>Search</button>
+</form>
+{% if not r %}
+  <p class="muted narrowish">Ask a question or name a topic. Ground Larp looks up recent coverage (with each outlet's reliability and lean), pieces by think tanks, universities and
+  international bodies (with their country, funding and lean), Wikipedia background, freely licensed pictures, and official statistics with the producer's methodology.</p>
+  {% if recent %}<h2 class="band-title">Recent searches</h2><ul class="rlist">{% for s in recent %}<li><a href="{{ url_for('search_result', sid=s.id) }}">{{ s.query }}</a> <span class="muted small">{{ s.created|ago }}</span></li>{% endfor %}</ul>{% endif %}
+{% else %}
+<div class="kicker">Search · {{ r.created|ago }}</div>
+<h1>{{ q }}</h1>
+{% if r.errors %}<p class="muted small">Some sources could not be reached: {% for k, v in r.errors.items() %}{{ k }} ({{ v|truncate(80) }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+
+<section class="ai-box" id="answer">
+  <h2>Answer</h2>
+  {% if answer %}{{ ai_block(answer) }}{% endif %}
+  {% if ai_ok %}<form method="post" action="{{ url_for('search_answer', sid=sid) }}"><button>{{ 'Rewrite the' if answer else 'Write an' }} answer with Claude</button>
+    <span class="muted small">Uses everything below plus a few web searches, and links each claim to its source.{% if ai_plan %} Runs on your Claude plan.{% endif %}</span></form>
+  {% else %}<p class="muted small">Below is everything found, with sources. A written answer needs Claude: {{ ai_why }}</p>{% endif %}
+</section>
+
+{{ wiki_block(r.wiki) }}
+
+<div class="two">
+  <section class="band"><h2 class="band-title">Coverage</h2>
+    <ul class="rlist">{% for n in r.news %}{{ news_item(n) }}{% else %}<li class="muted">Nothing found on Google News.</li>{% endfor %}</ul>
+    {% if local %}<h3>Already in your feeds</h3><ul class="rlist">{% for a in local %}<li class="ritem"><a href="{{ url_for('article', aid=a.id) }}">{{ a.title }}</a><div>{{ source_badge(sources[a.source_id]) }} <span class="muted small">{{ (a.published or a.fetched)|ago }}</span></div></li>{% endfor %}</ul>{% endif %}
+  </section>
+  <section class="band"><h2 class="band-title">Experts and research</h2>
+    <p class="muted small">Recent pieces from the organisations in <code>experts.yaml</code>: who they are, where they are based, who funds them, and their lean where a source states it.</p>
+    <ul class="rlist">{% for e in r.experts %}{{ expert_item(e) }}{% else %}<li class="muted">No recent pieces from listed organisations.</li>{% endfor %}</ul>
+  </section>
+</div>
+
+{% if r.numbers %}<section class="band"><h2 class="band-title">Numbers</h2>
+  <div class="numgrid">{% for n in r.numbers %}{{ number_block(n) }}{% endfor %}</div>
+  <p class="muted small">World Bank indicators whose names share the most words with your search{% if r.countries %}, for {{ r.countries|join(', ') }}{% else %}, world totals{% endif %}. Matching is by name, so check that they answer your question.</p>
+</section>{% endif %}
+
+{% if r.pictures %}<section class="band"><h2 class="band-title">Pictures</h2>{{ pictures(r.pictures) }}</section>{% endif %}
+
+{% if recent %}<p class="muted small">Recent: {% for s in recent if s.id != sid %}<a href="{{ url_for('search_result', sid=s.id) }}">{{ s.query }}</a>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+{% endif %}
+{% endblock %}

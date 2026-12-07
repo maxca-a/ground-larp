@@ -1,0 +1,91 @@
+{% extends 'base.html' %}{% from '_macros.html' import source_badge, pic, kicker, byline with context %}
+{% block body %}
+<form class="toolbar" method="get">
+  {% if topic %}<input type="hidden" name="topic" value="{{ topic }}">{% endif %}
+  <h1 class="page-title">{{ topic|capitalize if topic else 'Top news' }}</h1>
+  <label>Window <select name="days" onchange="this.form.submit()">{% for d in [1,2,3,7,14] %}<option value="{{ d }}" {{ 'selected' if d == days }}>{{ d }} day{{ 's' if d > 1 }}</option>{% endfor %}</select></label>
+  <label>Outlets <select name="outlets" onchange="this.form.submit()">
+    <option value="included" {{ 'selected' if outlets == 'included' }}>Included ({{ hidden }} left out)</option>
+    <option value="vetted" {{ 'selected' if outlets == 'vetted' }}>My sources only</option>
+    <option value="all" {{ 'selected' if outlets == 'all' }}>All, including left out</option></select></label>
+  <noscript><button>Apply</button></noscript>
+  <span class="muted count">{{ total }} articles in {{ stories|length }} stories · ranked by number of distinct outlets covering each</span>
+</form>
+
+{% if layout %}{% set L = layout %}
+<section class="hero">
+  <article class="lead">
+    {{ pic(L.lead, sources, 'wide') }}
+    {% if L.lead.image_from %}<div class="credit">Picture via {{ sources[L.lead.image_from].name }}</div>{% endif %}
+    {{ kicker(L.lead) }}
+    <h2><a href="{{ url_for('story', cid=L.lead.cid) }}">{{ L.lead.title }}</a></h2>
+    {% if L.lead.summary %}<p class="dek">{{ L.lead.summary }}</p>{% endif %}
+    {{ byline(L.lead, sources, 6) }}
+  </article>
+  <div class="side">
+    {% for st in L.side %}
+    <article class="side-item">
+      <div class="txt">
+        {{ kicker(st) }}
+        <h3><a href="{{ url_for('story', cid=st.cid) }}">{{ st.title }}</a></h3>
+        {{ byline(st, sources, 2) }}
+      </div>
+      {{ pic(st, sources, 'sq') }}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+{% if L.grid %}
+<section class="band">
+  <h2 class="band-title">More top stories</h2>
+  <div class="grid4">
+    {% for st in L.grid %}
+    <article class="card-story">
+      {{ pic(st, sources) }}
+      {{ kicker(st) }}
+      <h3><a href="{{ url_for('story', cid=st.cid) }}">{{ st.title }}</a></h3>
+      {{ byline(st, sources, 2) }}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% for t, picks in L.sections %}
+<section class="band">
+  <h2 class="band-title"><a href="{{ url_for('index', topic=t, days=days, outlets=outlets if outlets != 'included' else None) }}">{{ t|capitalize }} <span aria-hidden="true">›</span></a></h2>
+  <div class="grid4">
+    {% for st in picks %}
+    <article class="card-story">
+      {{ pic(st, sources) }}
+      <h3><a href="{{ url_for('story', cid=st.cid) }}">{{ st.title }}</a></h3>
+      {{ byline(st, sources, 2) }}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+{% if L.rest %}
+<section class="band">
+  <h2 class="band-title">Latest</h2>
+  <div class="river">
+    {% for st in L.rest %}
+    <article class="river-item">
+      <div class="txt">
+        {{ kicker(st) }}
+        <h3><a href="{{ url_for('story', cid=st.cid) }}">{{ st.title }}</a></h3>
+        {% if st.summary %}<p class="dek small">{{ st.summary|truncate(220) }}</p>{% endif %}
+        {{ byline(st, sources, 3) }}
+      </div>
+      {{ pic(st, sources, 'thumb') }}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% else %}
+  <p class="empty">No articles yet. Click <b>Fetch now</b>, or run <code>python -m newsdesk fetch</code>.</p>
+{% endif %}
+{% endblock %}

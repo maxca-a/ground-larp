@@ -1,0 +1,60 @@
+# Your interests. Articles whose headline or summary contain any keyword get the topic tag,
+# so you can filter the front page. Keywords match whole words, ignoring case.
+topics:
+  economy: [inflation, interest rates, federal reserve, gdp, recession, unemployment, tariffs, jobs report]
+  tech: [artificial intelligence, AI, semiconductor, chip, cybersecurity, OpenAI, Anthropic, regulation of tech]
+  climate: [climate, emissions, wildfire, heatwave, renewable, carbon]
+  geopolitics: [ukraine, russia, china, taiwan, gaza, israel, iran, nato, sanctions]
+  south asia:
+    keywords: [India, mumbai, south asia, delhi, pakistan, sri lanka, bangladesh, bhutan, nepal]
+  south east asia:
+    keywords: [Indonesia, Thailand, Cambodia, Myanmar, Malaysia, Singapor, Laos, Vietnam, Philippines, Papua new guinea]
+  biotech:
+    keywords: [Biotech, biology, pharma, pharmaceutical]
+  france:
+    keywords: [France, Paris, Nice, Cannes, Marseille]
+
+# Discovery: Google News searches that bring in outlets you have NOT listed. Every new outlet
+# is stored as "unvetted" until you add it to sources.yaml with ownership and ratings.
+discovery:
+  language: en-US
+  country: US
+  queries:
+  - inflation
+  - artificial intelligence regulation
+  - climate policy
+
+fetch_interval_minutes: 30   # background fetching while `serve` runs
+cluster_window_hours: 72     # how far back to look for the same story
+image_lookup: true           # for feeds without pictures, read the og:image tag from the article page
+image_lookup_per_run: 80     # at most this many article pages per fetch
+database: newsdesk.db
+user_agent: "newsdesk/0.1 (personal news reader)"
+
+# Outlets found by searches (not in sources.yaml) appear in your news only if their reliability
+# score from Lin et al. 2023 (0-1, see ratings/README.md) is at least this. Unrated ones are left
+# out. Override any outlet with Include / Exclude on the Sources page.
+min_reliability: 0.7
+
+# Written briefings, long-read guides and search answers by Claude.
+# backend: claude_code uses the Claude Code app installed on this computer and your Claude
+#          subscription (counts toward your plan's usage limits, no extra bill).
+#          api would use an Anthropic API key instead (billed per use).
+# briefing_auto: write the briefing automatically when the day's briefing is built.
+ai:
+  enabled: true
+  backend: claude_code
+  briefing_auto: true
+  story_auto: true             # write a summary and cross-check when you open a story (once per story)
+  model: claude-opus-5-5          # only used by the api backend
+# smry (https://smry.ai) reads the briefing's articles in full for Claude (needs SMRY_API_KEY in .env).
+# Paywalled outlets are never sent; add source ids to `skip` to leave out more.
+smry:
+  enabled: true
+  skip: []
+briefing:
+  outlets: [alternatives-economiques, balkan-insight, blast, economist, el-pais, euobserver, jacobin, mediapart, monde-diplomatique]
+  # Outlets whose analysis and long-form pieces fill the long-read list (the "Long reads" button on Sources).
+  long_reads: [alternatives-economiques, economist, financial-times, mediapart, monde-diplomatique, new-yorker, propublica]
+  # Long-form aggregators searched for pieces relevant to the day's news (toggle them on Sources).
+  long_read_aggregators: [electric-typewriter, sunday-long-read]

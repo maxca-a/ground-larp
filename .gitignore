@@ -1,0 +1,11 @@
+# Runtime state: lives on each machine, never committed or deployed
+.venv/
+__pycache__/
+*.pyc
+newsdesk.db
+newsdesk.db-*
+newsdesk.log
+.server-started
+.env
+cache/
+*.bak

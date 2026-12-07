@@ -1,0 +1,49 @@
+"""Command line: python -m newsdesk <command>
+
+  init    create the database and load sources.yaml / datasets.yaml
+  fetch   fetch every feed once and print feed health
+  data    refresh the official-statistics series in datasets.yaml
+  serve   run the web UI on http://127.0.0.1:8765 and fetch in the background
+"""
+import argparse
+import os
+
+from . import data, fetcher, journalists, registry
+from .db import connect
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # project folder
+
+
+def main():
+    p = argparse.ArgumentParser(prog="newsdesk", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["init", "fetch", "data", "serve"])
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--no-background", action="store_true", help="serve without scheduled fetching")
+    args = p.parse_args()
+
+    cfg = registry.load_config(BASE)
+    conn = connect(cfg["database"])
+    n_src = registry.sync_sources(conn, BASE, cfg)
+    n_ds = registry.sync_datasets(conn, BASE)
+
+    if args.command == "init":
+        print(f"Database: {cfg['database']}\nLoaded {n_src} sources and {n_ds} dataset series.")
+    elif args.command == "fetch":
+        print(f"\n{fetcher.fetch_all(conn, cfg)} new articles")
+        journalists.sync(conn, BASE)
+        print(f"{journalists.fetch_posts(conn, cfg)} new posts from journalists")
+    elif args.command == "data":
+        data.refresh_datasets(conn, cfg)
+    elif args.command == "serve":
+        conn.close()
+        from .app import create_app
+        app = create_app(BASE)
+        if not args.no_background:
+            app.start_scheduler()
+        print(f"newsdesk running at http://127.0.0.1:{args.port}  (Ctrl+C to stop)")
+        app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False)
+
+
+if __name__ == "__main__":
+    main()

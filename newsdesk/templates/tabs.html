@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Tabs{% endblock %}
+{% block body %}
+<div class="kicker">Your interests</div>
+<h1>Tabs</h1>
+<p class="muted narrowish">Each tab collects articles in two ways. <b>Keywords</b> tag any article, from any outlet, whose headline or summary
+contains one of them (whole words, any case: list variants like <i>India, Indian, Delhi</i>). A <b>search</b> also runs a Google News
+search on every fetch and brings in new coverage, including from outlets you don't follow yet (they appear as unvetted).
+Saved to <code>config.yaml</code>.</p>
+{% if error %}<p class="error-box">{{ error }}</p>{% endif %}
+
+<section class="band">
+  <h2 class="band-title">Add a tab</h2>
+  <form method="post" class="editor tab-form">
+    <div class="row3 tabrow">
+      <label>Name<input name="name" placeholder="india" required value="{{ form.name if form and not form.original else '' }}"></label>
+      <label>Keywords <span class="hint">comma-separated</span><input name="keywords" placeholder="India, Indian, Delhi, Mumbai, Modi" value="{{ form.keywords if form and not form.original else '' }}"></label>
+      <label>Search <span class="hint">optional, Google News syntax</span><input name="search" placeholder="India OR Delhi when:2d" value="{{ form.search if form and not form.original else '' }}"></label>
+    </div>
+    <div class="actions"><button>Add tab</button>
+      <span class="muted">Examples: <i>pharma</i> · keywords <i>pharmaceutical, drugmaker, FDA, Novartis, Roche, Pfizer</i> · search <i>pharmaceutical industry</i></span></div>
+  </form>
+</section>
+
+<section class="band">
+  <h2 class="band-title">Your tabs</h2>
+  {% for t in rows %}
+  <div class="tab-card">
+    <form method="post" class="editor">
+      <input type="hidden" name="original" value="{{ t.name }}">
+      <div class="row3 tabrow">
+        <label>Name<input name="name" value="{{ t.name }}" required></label>
+        <label>Keywords<input name="keywords" value="{{ t.keywords|join(', ') }}"></label>
+        <label>Search<input name="search" value="{{ t.search }}" placeholder="none: keywords only"></label>
+      </div>
+      <div class="actions">
+        <button>Save</button>
+        <a href="{{ url_for('index', topic=t.name) }}">Open tab ({{ t.count }} articles)</a>
+        {% if t.feed %}<span class="feed {{ t.feed.last_status or 'never' }} muted">search: {{ t.feed.last_status or 'not run yet' }}{% if t.feed.last_fetched %}, {{ t.feed.item_count }} items {{ t.feed.last_fetched|ago }}{% endif %}</span>{% endif %}
+      </div>
+    </form>
+    <div class="tab-tools">
+      <form method="post" action="{{ url_for('move_tab', name=t.name) }}"><input type="hidden" name="dir" value="left"><button class="ghost" title="Move left" {{ 'disabled' if loop.first }}>←</button></form>
+      <form method="post" action="{{ url_for('move_tab', name=t.name) }}"><input type="hidden" name="dir" value="right"><button class="ghost" title="Move right" {{ 'disabled' if loop.last }}>→</button></form>
+      <form method="post" action="{{ url_for('delete_tab', name=t.name) }}" onsubmit="return window.confirm('Delete the {{ t.name }} tab? Articles stay; they just lose this tag.')"><button class="ghost danger-text">Delete</button></form>
+    </div>
+  </div>
+  {% else %}<p class="muted">No tabs yet.</p>{% endfor %}
+</section>
+{% endblock %}

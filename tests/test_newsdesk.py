@@ -1,0 +1,487 @@
+"""End-to-end tests with sample feeds (no network). Run: python -m unittest discover tests"""
+import os
+import shutil
+import tempfile
+import unittest
+
+from newsdesk import data, fetcher, registry
+from newsdesk.app import create_app
+from newsdesk.db import connect, loads
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+BBC_RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>BBC</title>
+<item><title>Central bank raises interest rates to fight stubborn inflation</title>
+  <link>https://www.bbc.co.uk/news/a1</link><description>&lt;p&gt;Rates rise &amp;amp; markets react.&lt;/p&gt;</description>
+  <pubDate>Fri, 04 Dec 2026 08:00:00 GMT</pubDate></item>
+<item><title>Wildfire forces evacuations in southern Spain</title>
+  <link>https://www.bbc.co.uk/news/a2</link><pubDate>Fri, 04 Dec 2026 07:00:00 GMT</pubDate></item>
+</channel></rss>"""
+
+GUARDIAN_RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>Guardian</title>
+<item><title>Central bank raises interest rates again as inflation stays stubborn</title>
+  <link>https://www.theguardian.com/business/b1</link><pubDate>Fri, 04 Dec 2026 09:00:00 GMT</pubDate></item>
+</channel></rss>"""
+
+GNEWS_RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>inflation - Google News</title>
+<item><title>Central bank raises interest rates, inflation stubborn - Example Times</title>
+  <link>https://news.google.com/rss/articles/xyz1</link>
+  <description>Central bank raises interest rates, inflation stubborn</description>
+  <source url="https://www.exampletimes.com">Example Times</source>
+  <pubDate>Fri, 04 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Inflation story from a known outlet - The Guardian</title>
+  <link>https://news.google.com/rss/articles/xyz2</link>
+  <source url="https://www.theguardian.com">The Guardian</source></item>
+</channel></rss>"""
+
+TETW_RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>The Electric Typewriter</title>
+<item><title>Fire</title><link>https://tetw.org/post/1</link><pubDate>Sun, 29 Nov 2026 06:56:21 -0500</pubDate>
+<description>&lt;h1&gt;&lt;a href="https://tetw.org/Fire"&gt;Fire&lt;/a&gt;&lt;/h1&gt;&lt;p&gt;&lt;a href="https://example-mag.com/spain-burning"&gt;Why Spain Keeps Burning: wildfire evacuations and southern drought by Ann Writer&lt;/a&gt; - How government policy turned southern Spain into a tinderbox&lt;/p&gt;&lt;p&gt;&lt;a href="https://example-mag.com/cats"&gt;The Secret Life of Cats by Bo Author&lt;/a&gt; - What cats do all day&lt;/p&gt;</description></item>
+</channel></rss>"""
+
+WB_META = [{"page": 1}, [{"id": "FP.CPI.TOTL.ZG", "name": "Inflation, consumer prices (annual %)",
+                         "sourceNote": "Inflation as measured by the consumer price index...",
+                         "sourceOrganization": "International Monetary Fund, International Financial Statistics."}]]
+WB_DATA = [{"page": 1}, [{"date": "2024", "value": 2.9, "country": {"value": "United States"}},
+                         {"date": "2023", "value": 4.1, "country": {"value": "United States"}},
+                         {"date": "2022", "value": None, "country": {"value": "United States"}}]]
+
+
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def fake_getter(url, _ua):
+    if "bbci" in url:
+        return BBC_RSS
+    if "theguardian.com/world/rss" in url:
+        return GUARDIAN_RSS
+    if "news.google.com/rss/search?q=inflation" in url:
+        return GNEWS_RSS
+    raise ConnectionError("blocked in test")
+
+
+def fake_json(url, params, _ua):
+    if "/country/" in url:
+        return WB_DATA, url + "?format=json&per_page=100"
+    return WB_META, url
+
+
+IMG_RSS = b"""<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>t</title>
+<item><title>Story with media content</title><link>https://ex.com/1</link>
+  <media:content url="https://img.ex.com/small.jpg" medium="image" width="140"/>
+  <media:content url="https://img.ex.com/big.jpg" medium="image" width="1200"/></item>
+<item><title>Story with thumbnail</title><link>https://ex.com/2</link>
+  <media:thumbnail url="https://ichef.bbci.co.uk/ace/standard/240/x.jpg" width="240"/></item>
+<item><title>Story with inline img</title><link>https://ex.com/3</link>
+  <description>&lt;img src="https://img.ex.com/inline.png"&gt; text</description></item>
+<item><title>Story with no picture</title><link>https://ex.com/4</link></item>
+</channel></rss>"""
+
+
+class ImageTest(unittest.TestCase):
+    def test_feed_image(self):
+        import feedparser
+        e = feedparser.parse(IMG_RSS).entries
+        self.assertEqual(fetcher.feed_image(e[0]), "https://img.ex.com/big.jpg")           # widest wins
+        self.assertEqual(fetcher.feed_image(e[1]), "https://ichef.bbci.co.uk/ace/standard/976/x.jpg")
+        self.assertEqual(fetcher.feed_image(e[2]), "https://img.ex.com/inline.png")
+        self.assertIsNone(fetcher.feed_image(e[3]))
+
+    def test_page_image(self):
+        page = '<head><meta content="https://cdn.ex.com/og.jpg?a=1&amp;b=2" property="og:image"></head>'
+        self.assertEqual(fetcher.page_image(page), "https://cdn.ex.com/og.jpg?a=1&b=2")
+        self.assertIsNone(fetcher.page_image("<head></head>"))
+
+
+class NewsdeskTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        for f in ("sources.yaml", "datasets.yaml", "config.yaml", "journalists.yaml", "experts.yaml"):
+            shutil.copy(os.path.join(ROOT, f), self.dir)
+        shutil.copytree(os.path.join(ROOT, "ratings"), os.path.join(self.dir, "ratings"))
+        # Tests never call Claude: switch AI writing off in the test copy of config.yaml.
+        cp = os.path.join(self.dir, "config.yaml")
+        txt = read(cp).replace("  enabled: true\n  backend:", "  enabled: false\n  backend:")
+        with open(cp, "w", encoding="utf-8") as fh:
+            fh.write(txt)
+        self.cfg = registry.load_config(self.dir)
+        self.conn = connect(self.cfg["database"])
+        registry.sync_sources(self.conn, self.dir, self.cfg)
+        registry.sync_datasets(self.conn, self.dir)
+
+    def tearDown(self):
+        self.conn.close()
+        shutil.rmtree(self.dir)
+
+    def test_fetch_cluster_discover(self):
+        new = fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        self.assertEqual(new, 5)
+        rows = {r["url"]: r for r in self.conn.execute("SELECT * FROM articles")}
+        bbc = rows["https://www.bbc.co.uk/news/a1"]
+        self.assertEqual(bbc["summary"], "Rates rise & markets react.")       # HTML stripped
+        self.assertIn("economy", loads(bbc["topics"], []))
+        # Same story from three outlets lands in one cluster; unrelated story does not.
+        self.assertEqual(rows["https://www.theguardian.com/business/b1"]["cluster_id"], bbc["cluster_id"])
+        self.assertEqual(rows["https://news.google.com/rss/articles/xyz1"]["cluster_id"], bbc["cluster_id"])
+        self.assertNotEqual(rows["https://www.bbc.co.uk/news/a2"]["cluster_id"], bbc["cluster_id"])
+        # Discovery: unknown outlet registered as unvetted, known outlet mapped to the registry.
+        ex = self.conn.execute("SELECT * FROM sources WHERE id='exampletimes.com'").fetchone()
+        self.assertEqual((ex["vetted"], ex["name"]), (0, "Example Times"))
+        self.assertEqual(rows["https://news.google.com/rss/articles/xyz1"]["title"],
+                         "Central bank raises interest rates, inflation stubborn")   # suffix removed
+        self.assertEqual(rows["https://news.google.com/rss/articles/xyz2"]["source_id"], "guardian")
+        # Broken feeds are recorded, not fatal.
+        err = self.conn.execute("SELECT * FROM feeds WHERE source_id='npr'").fetchone()
+        self.assertEqual(err["last_status"], "error")
+        # Re-fetch adds nothing (deduplicated by URL).
+        self.assertEqual(fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None), 0)
+
+    def test_vetting_moves_articles(self):
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        with open(os.path.join(self.dir, "sources.yaml"), "a") as fh:
+            fh.write("\n- id: example-times\n  name: Example Times\n  domains: [exampletimes.com]\n"
+                     "  ownership: {owner: Example Co, type: private_company}\n")
+        registry.sync_sources(self.conn, self.dir, self.cfg)
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM sources WHERE id='exampletimes.com'").fetchone())
+        n = self.conn.execute("SELECT COUNT(*) FROM articles WHERE source_id='example-times'").fetchone()[0]
+        self.assertEqual(n, 1)
+
+    def test_og_image_lookup(self):
+        def getter(url, ua):
+            if url == "https://www.bbc.co.uk/news/a2":
+                return b'<html><head><meta property="og:image" content="https://ichef.example/a2.jpg"></head>'
+            return fake_getter(url, ua)
+        fetcher.fetch_all(self.conn, self.cfg, getter=getter, log=lambda *_: None)
+        img = dict(self.conn.execute("SELECT url, image FROM articles").fetchall())
+        self.assertEqual(img["https://www.bbc.co.uk/news/a2"], "https://ichef.example/a2.jpg")
+        self.assertIsNone(img["https://news.google.com/rss/articles/xyz1"])     # Google redirects skipped
+        home = create_app(self.dir).test_client().get("/").get_data(as_text=True)
+        self.assertIn("https://ichef.example/a2.jpg", home)
+
+    def test_edit_sources_in_ui(self):
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        c = create_app(self.dir).test_client()
+        self.assertEqual(c.get("/edit/source/bbc-news").status_code, 200)
+        # Vet a discovered outlet through the form.
+        self.assertIn("Example Times", c.get("/edit/source/exampletimes.com").get_data(as_text=True))
+        r = c.post("/edit/source/exampletimes.com", data={
+            "id": "example-times", "name": "Example Times", "domains": "exampletimes.com",
+            "feeds": "https://exampletimes.com/rss", "own_owner": "Example Co", "own_type": "private_company",
+            "cit_url": ["https://exampletimes.com/about", ""], "cit_title": ["About us", ""], "cit_date": ["", ""],
+            "rel_rater": ["Some rater"], "rel_rating": ["Generally reliable"], "rel_url": [""],
+            "rel_notes": [""], "rel_status": ["needs_review"], "rel_checked_on": ["2026-12-01"]})
+        self.assertEqual(r.status_code, 302)
+        text = read(os.path.join(self.dir, "sources.yaml"))
+        self.assertIn("# Base source registry", text)                 # comments survive
+        self.assertIn("id: example-times", text)
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "sources.yaml.bak")))
+        src = self.conn.execute("SELECT * FROM sources WHERE id='example-times'").fetchone()
+        self.assertEqual(src["vetted"], 1)
+        self.assertEqual(loads(src["ownership"], {})["citations"][0]["title"], "About us")
+        n = self.conn.execute("SELECT COUNT(*) FROM articles WHERE source_id='example-times'").fetchone()[0]
+        self.assertEqual(n, 1)                                          # articles moved over
+        # Edit an existing outlet: change funding, drop a feed; the other outlets are untouched.
+        before = registry.load_yaml(os.path.join(self.dir, "sources.yaml"), [])
+        r = c.post("/edit/source/bbc-news", data={
+            "id": "bbc-news", "name": "BBC News", "domains": "bbc.com, bbc.co.uk",
+            "feeds": "https://feeds.bbci.co.uk/news/world/rss.xml", "own_funding": "Licence fee",
+            "own_type": "public_broadcaster"})
+        after = registry.load_yaml(os.path.join(self.dir, "sources.yaml"), [])
+        self.assertEqual(len(after), len(before))
+        bbc = next(x for x in after if x["id"] == "bbc-news")
+        self.assertEqual(bbc["ownership"]["funding"], "Licence fee")
+        self.assertIsNone(self.conn.execute(
+            "SELECT 1 FROM feeds WHERE url='https://feeds.bbci.co.uk/news/rss.xml'").fetchone())
+        # Bad input is refused with a message, nothing written.
+        r = c.post("/edit/source/bbc-news", data={"id": "guardian", "name": "BBC News"})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("already uses", r.get_data(as_text=True))
+        # Remove: outlet leaves sources.yaml and becomes unvetted, articles kept.
+        c.post("/remove/source/example-times")
+        self.assertEqual(self.conn.execute("SELECT vetted FROM sources WHERE id='example-times'").fetchone()[0], 0)
+
+    def test_tabs(self):
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        app = create_app(self.dir)
+        app.config["NEWSDESK_GETTER"] = fake_getter
+        c = app.test_client()
+        r = c.post("/tabs", data={"name": "Spain", "keywords": "Spain, Spanish", "search": "Spain news"})
+        self.assertEqual(r.status_code, 302)
+        cfg_text = read(os.path.join(self.dir, "config.yaml"))
+        self.assertIn("# Your interests", cfg_text)
+        self.assertIn("spain:", cfg_text)
+        # Existing article retagged; the tab's search is registered as a discovery feed.
+        tags = loads(self.conn.execute("SELECT topics FROM articles WHERE url LIKE '%bbc.co.uk/news/a2'")
+                     .fetchone()[0], [])
+        self.assertIn("spain", tags)
+        feed = self.conn.execute("SELECT * FROM feeds WHERE topic='spain'").fetchone()
+        self.assertIn("Spain+news", feed["url"])
+        home = c.get("/?topic=spain").get_data(as_text=True)
+        self.assertIn("Wildfire forces evacuations", home)
+        self.assertNotIn("Central bank raises", home)
+        # Old-style keyword-list tabs still work alongside, and moving/deleting works.
+        c.post("/tabs/spain/move", data={"dir": "left"})
+        self.assertEqual(list(registry.load_config(self.dir)["topics"])[-2], "spain")
+        c.post("/tabs/spain/delete")
+        self.assertNotIn("spain", registry.load_config(self.dir)["topics"])
+        self.assertIsNone(self.conn.execute("SELECT 1 FROM feeds WHERE topic='spain'").fetchone())
+        self.assertEqual(c.post("/tabs", data={"name": "", "keywords": ""}).status_code, 400)
+
+    def test_ratings_lookup(self):
+        from newsdesk import ratings
+        r = ratings.scores_for(self.dir, ["www.reuters.com"])
+        self.assertEqual(r["reliability"]["pc1"], 1.0)
+        self.assertEqual(r["reliability"]["band"]["label"], "Very high")
+        self.assertIsNotNone(r["lean"])
+        sub = ratings.scores_for(self.dir, ["news.bbc.co.uk"])          # parent domain match
+        self.assertEqual(sub["reliability"]["domain"], "bbc.co.uk")
+        none = ratings.scores_for(self.dir, ["exampletimes.com"])
+        self.assertIsNone(none["reliability"])
+        self.assertEqual(ratings.lean_band(-0.7)["label"], "Left")
+        self.assertEqual(ratings.lean_band(0.1)["label"], "Centre")
+
+    def test_inclusion(self):
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        app = create_app(self.dir)
+        c = app.test_client()
+        # Discovered + unrated: left out by default; include it by hand.
+        self.assertNotIn("Example Times", c.get("/").get_data(as_text=True))
+        c.post("/inclusion/exampletimes.com", data={"inclusion": "include"})
+        self.assertIn("Example Times", c.get("/").get_data(as_text=True))
+        # Excluding a vetted outlet hides it and stops fetching its feeds.
+        c.post("/inclusion/bbc-news", data={"inclusion": "exclude"})
+        home = c.get("/").get_data(as_text=True)
+        self.assertNotIn("Wildfire forces evacuations", home)
+        fetched = []
+        fetcher.fetch_all(self.conn, self.cfg, getter=lambda u, ua: fetched.append(u) or fake_getter(u, ua),
+                          log=lambda *_: None)
+        self.assertFalse(any("bbci" in u for u in fetched))
+        # The sources page lists left-out outlets on request, with ratings shown.
+        page = c.get("/sources?show=excluded").get_data(as_text=True)
+        self.assertIn("BBC News", page)
+        self.assertIn("Lin et al. 2023", c.get("/source/reuters").get_data(as_text=True))
+        self.assertEqual(c.post("/inclusion/bbc-news", data={"inclusion": "bogus"}).status_code, 400)
+
+    def test_reliability_floor(self):
+        self.conn.execute("INSERT INTO sources (id, name, domains, vetted, origin, first_seen) VALUES "
+                          "('breitbart.com', 'Breitbart (discovered)', '[\"breitbart.com\"]', 0, 'discovered', '2026')")
+        self.conn.execute("INSERT INTO sources (id, name, domains, vetted, origin, first_seen) VALUES "
+                          "('afp.com', 'AFP (discovered)', '[\"afp.com\"]', 0, 'discovered', '2026')")
+        self.conn.commit()
+        page = create_app(self.dir).test_client().get("/sources?show=excluded").get_data(as_text=True)
+        self.assertIn("Breitbart (discovered)", page)       # low score: left out
+        self.assertNotIn("AFP (discovered)", page)          # 0.95: passes the 0.70 minimum
+
+    def test_journalists(self):
+        BSKY = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>x</title>
+<item><link>https://bsky.app/profile/x/post/1</link><description>New investigation into #sanctions evasion by Russia shipping networks</description><pubDate>Fri, 04 Dec 2026 08:00:00 GMT</pubDate></item>
+<item><link>https://bsky.app/profile/x/post/2</link><description>Shipping data shows sanctions evasion continues; thread on Russia</description><pubDate>Fri, 04 Dec 2026 09:00:00 GMT</pubDate></item>
+</channel></rss>"""
+        app = create_app(self.dir)
+        app.config["NEWSDESK_GETTER"] = lambda u, ua: BSKY if "bsky.app" in u else fake_getter(u, ua)
+        c = app.test_client()
+        from newsdesk import journalists as jn
+        n = jn.fetch_posts(self.conn, self.cfg, getter=app.config["NEWSDESK_GETTER"])
+        self.assertGreater(n, 0)
+        page = c.get("/journalists").get_data(as_text=True)
+        self.assertIn("Eliot Higgins", page)
+        self.assertIn("sanctions", page)                    # hashtag and recurring word
+        self.assertIn("geopolitics", page)                  # tab matched from posts
+        one = c.get("/journalist/eliot-higgins").get_data(as_text=True)
+        self.assertIn("Bellingcat", one)
+        # Add one through the form; bad Mastodon handle refused.
+        self.assertEqual(c.post("/journalists/new", data={"name": "Test Person", "mastodon": "nope"}).status_code, 400)
+        r = c.post("/journalists/new", data={"name": "Test Person", "outlet": "guardian",
+                                             "mastodon": "@test@example.social", "beat": "Testing"})
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("test-person", read(os.path.join(self.dir, "journalists.yaml")))
+        self.assertIn("# Journalists you follow", read(os.path.join(self.dir, "journalists.yaml")))
+        c.post("/remove/journalist/test-person")
+        self.assertNotIn("test-person", read(os.path.join(self.dir, "journalists.yaml")))
+
+    def _fake_research(self):
+        from newsdesk import research
+        fake = {"query": "q", "lang": "en", "created": "2026-12-05T10:00:00+00:00", "errors": {}, "countries": ["USA"],
+                "news": [{"title": "Rates story", "url": "https://x.example/1", "outlet": "Reuters", "domain": "reuters.com",
+                          "published": None, "scores": {"reliability": None, "lean": None}}],
+                "experts": [{"title": "Rates analysis", "url": "https://brookings.edu/a", "outlet": "Brookings",
+                             "domain": "brookings.edu", "published": None, "scores": {"reliability": None, "lean": None},
+                             "org": {"name": "Brookings Institution", "type": "think tank", "country": "US",
+                                     "funding": "Endowment", "lean": {"rating": "Centrist", "rater": "Wikipedia",
+                                                                       "url": "https://w", "status": "needs_review"}}}],
+                "wiki": {"title": "Interest rate", "extract": "An interest rate is…", "description": "", "url": "https://w",
+                         "image": None, "others": []},
+                "pictures": [{"thumb": "https://c/x.jpg", "page": "https://c/p", "title": "Bank", "author": "A", "license": "CC BY 4.0", "date": ""}],
+                "numbers": [{"id": "FP.CPI.TOTL.ZG", "name": "Inflation, consumer prices (annual %)", "source_org": "IMF",
+                             "methodology": "Inflation as measured by the consumer price index", "api_url": "https://api",
+                             "docs_url": "https://d", "series": [{"name": "United States", "points": [["2023", 4.1], ["2024", 2.9]]}]}]}
+        research.run = lambda cfg, q, lang="en": dict(fake, query=q)
+        research.google_news = lambda cfg, q, *a, **k: ([fake["news"][0]], "u")
+        return fake
+
+    def test_search_page(self):
+        import importlib
+        from newsdesk import research
+        self._fake_research()
+        try:
+            c = create_app(self.dir).test_client()
+            r = c.get("/search?q=interest+rates")
+            self.assertEqual(r.status_code, 302)
+            page = c.get(r.headers["Location"]).get_data(as_text=True)
+            for bit in ("Brookings Institution", "think tank", "Centrist", "consumer price index", "CC BY 4.0",
+                        "Interest rate", "<svg", "Claude writing is off"):
+                self.assertIn(bit, page)
+            self.assertIn("interest rates", c.get("/search").get_data(as_text=True))     # recent searches
+        finally:
+            importlib.reload(research)
+
+    def test_briefing(self):
+        import importlib
+        from newsdesk import briefing as bf, research
+        self._fake_research()
+        try:
+            fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+            data.refresh_datasets(self.conn, self.cfg, log=lambda *_: None, get=fake_json)
+            c = create_app(self.dir).test_client()
+            conn = self.conn   # build synchronously (the page builds in a background thread)
+            from newsdesk import ratings
+            rows = {r["id"]: dict(r) for r in conn.execute("SELECT * FROM sources")}
+            for k, v in rows.items():
+                v["domains"] = loads(v["domains"], []); v["ownership"] = loads(v["ownership"], {})
+                v["lean_manual"] = {}; v["scores"] = ratings.scores_for(self.dir, v["domains"]); v["included"] = True
+            # An analysis-style piece from a long-form outlet that shares keywords with today's top story.
+            conn.execute("INSERT INTO articles (url, title, summary, fetched, published, source_id, topics, title_tokens) "
+                         "VALUES ('https://economist.com/x', 'Why wildfire evacuations in southern Spain keep growing', "
+                         "'A long look at drought, land use and fire seasons in Spain.', ?, ?, 'economist', '[]', '')",
+                         (b_now := __import__('newsdesk.db', fromlist=['now']).now(), b_now))
+            conn.commit()
+            # A ProPublica investigation (a long-read outlet) and a recipe from it (not news and politics).
+            for url, title, summ in (("https://www.propublica.org/article/fire", "How Spain's wildfire policy failed the villages it was meant to protect",
+                                      "An investigation into government fire prevention budgets in southern Spain. The post X appeared first on ProPublica."),
+                                     ("https://www.propublica.org/food/stew", "A stew recipe for winter", "Cook it slowly.")):
+                conn.execute("INSERT INTO articles (url, title, summary, author, fetched, published, source_id, topics, title_tokens) "
+                             "VALUES (?, ?, ?, 'Jane Reporter', ?, ?, 'propublica', '[]', '')", (url, title, summ, b_now, b_now))
+            conn.commit()
+            self.cfg["briefing"] = {"long_reads": ["propublica"]}
+            tetw = bf.parse_aggregator("electric-typewriter", __import__("feedparser").parse(TETW_RSS))
+            self.assertEqual(tetw[0]["author"], "Ann Writer")
+            self.assertEqual(tetw[0]["title"], "Why Spain Keeps Burning: wildfire evacuations and southern drought")
+            b = bf.build(conn, self.cfg, rows, {"bbc-news"}, hours=24 * 3650, agg_fetch=lambda cfg: tetw)
+            lrs = b["long_reads"]
+            items = bf.all_items(lrs)
+            mine = [it["url"] for it in items if it["mine"]]
+            self.assertIn("https://www.propublica.org/article/fire", mine)
+            self.assertNotIn("https://www.propublica.org/food/stew", mine)           # culture/lifestyle left out
+            pp = next(it for it in items if it["url"].endswith("/fire"))
+            self.assertEqual(pp["kind"], "long")                                    # ProPublica: a long read
+            self.assertIn(next(it for it in items if it["source_id"] == "economist")["kind"], ("analysis",))
+            self.assertEqual(pp["author"], "Jane Reporter")
+            self.assertEqual(pp["explainer"], "An investigation into government fire prevention budgets in southern Spain.")
+            self.assertIn("https://example-mag.com/spain-burning", [it["url"] for it in lrs["long"]])   # aggregator, relevant
+            self.assertNotIn("https://example-mag.com/cats", [it["url"] for it in items])             # aggregator, unrelated
+            self.assertTrue(next(it for it in items if it["url"].endswith("spain-burning"))["topic"])
+            bf.apply_written_list(lrs, {"items": [{"i": 0, "explainer": "One sentence.", "news_politics": True, "author": ""}],
+                                        "model": "test"})
+            self.assertEqual(bf.all_items(lrs)[0]["explainer"], "One sentence.")
+            self.assertIn("Central bank raises", b["lead"]["title"])
+            lr = b["long_read"]
+            self.assertIn(lr["piece"]["source_id"], ("economist", "propublica"))  # an analysis, not the top story
+            self.assertNotIn(b["lead"]["cid"], [c["cid"] for c in lr["related"]])
+            self.assertGreaterEqual(lr["why"]["related_n"], 1)
+            refs, stories, data_ = bf.material(b, {"world": [], "usa": [], "europe": []})
+            b["refs"] = refs
+            b["written"] = {"by": "digest", "sections": bf.fallback_text(b, refs, rows)}
+            self.assertTrue(any(p_["sources"] for sec in b["written"]["sections"].values() for p_ in sec["paragraphs"]))
+            bf.save(conn, b)
+            page = c.get("/long-reads").get_data(as_text=True)
+            for bit in ("Analysis and long reads", "by Jane Reporter", "Featured today", "Brookings Institution",
+                        "Why this piece", "How long reads are chosen"):
+                self.assertIn(bit, page)
+            # Opening one piece stores it and starts the read (no Claude in tests: the page says so).
+            r = c.post("/long-reads/open", data={"url": "https://www.propublica.org/article/fire"})
+            self.assertEqual(r.status_code, 302)
+            for _ in range(50):                                          # the read runs in a background thread
+                rp = c.get(r.headers["Location"]).get_data(as_text=True)
+                if "Not read in full" in rp:
+                    break
+                __import__("time").sleep(0.1)
+            self.assertIn("How Spain", rp)
+            self.assertIn("Claude writing is off", rp)              # Claude off in tests; sources still gathered
+            self.assertIn("Brookings Institution", rp)
+            self.assertEqual(c.post("/long-reads/open", data={"url": "https://not-in-list.example/x"}).status_code, 404)
+            page = c.get("/briefing").get_data(as_text=True)
+            for bit in ("Open Long reads", "France &amp; Europe", "How this briefing is made",
+                        "The most widely reported story", "plain digest"):
+                self.assertIn(bit, page)
+            self.assertEqual(bf.section_of([{"title": "Macron names new prime minister in Paris", "summary": "", "source_id": "x"}], {}), "europe")
+            self.assertEqual(bf.section_of([{"title": "Senate Republicans block Trump nominee", "summary": "", "source_id": "x"}], {}), "usa")
+            self.assertEqual(bf.section_of([{"title": "Floods in Bangladesh", "summary": "", "source_id": "x"}], {}), "world")
+            # Picking outlets is saved to config.yaml.
+            r = c.post("/briefing/settings", data={"outlet": ["bbc-news", "guardian"]})
+            self.assertEqual(r.status_code, 302)
+            self.assertIn("guardian", read(os.path.join(self.dir, "config.yaml")))
+        finally:
+            importlib.reload(research)
+
+    def test_charts_and_themes(self):
+        from newsdesk import charts
+        svg = str(charts.line_chart([{"name": "A", "points": [("2020", 1.0), ("2021", 2.5)]}], "T", "%"))
+        self.assertIn("<svg", svg); self.assertIn("Table view", svg); self.assertIn("A · 2021: 2.5", svg)
+        self.assertIn("Left (2)", str(charts.lean_strip({"Left": 2, "Centre": 1}, "x")))
+        home = create_app(self.dir).test_client().get("/").get_data(as_text=True)
+        self.assertIn("Ground <b>Larp</b>", home)
+        for t in ("sober", "dark", "oldschool", "goofy", "cat", "candy"):
+            self.assertIn(f'value="{t}"', home)
+
+    def test_journalist_substack_feed(self):
+        from newsdesk import journalists as jn
+        self.assertEqual(jn.substack_url("paulkrugman"), "https://paulkrugman.substack.com")
+        self.assertEqual(jn.substack_url("heated.world"), "https://heated.world")
+        feeds = dict(jn.feeds_for({"bluesky": "a.bsky.social", "substack": "paulkrugman"}))
+        self.assertEqual(feeds["substack"], "https://paulkrugman.substack.com/feed")
+
+    def test_worldbank_provenance(self):
+        data.refresh_datasets(self.conn, self.cfg, log=lambda *_: None, get=fake_json)
+        d = self.conn.execute("SELECT * FROM datasets WHERE id='us-inflation-annual'").fetchone()
+        self.assertEqual(d["source_org"], "International Monetary Fund, International Financial Statistics.")
+        self.assertIn("consumer price index", d["methodology"])
+        self.assertIn("api.worldbank.org/v2/country/USA/indicator/FP.CPI.TOTL.ZG", d["api_url"])
+        vals = self.conn.execute("SELECT date, value FROM observations WHERE dataset_id=? ORDER BY date",
+                                 (d["id"],)).fetchall()
+        self.assertEqual([tuple(v) for v in vals], [("2023", 4.1), ("2024", 2.9)])  # null dropped
+
+    def test_web_pages(self):
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        data.refresh_datasets(self.conn, self.cfg, log=lambda *_: None, get=fake_json)
+        app = create_app(self.dir)
+        c = app.test_client()
+        home = c.get("/").get_data(as_text=True)
+        self.assertIn("Central bank raises interest rates", home)
+        self.assertNotIn("Example Times", home)        # unrated discovered outlet: left out by default
+        self.assertIn("unvetted", c.get("/?outlets=all").get_data(as_text=True))
+        aid, cid = self.conn.execute("SELECT id, cluster_id FROM articles WHERE url LIKE '%bbc.co.uk/news/a1'").fetchone()
+        story = c.get(f"/story/{cid}").get_data(as_text=True)
+        self.assertIn("Public broadcaster", story)
+        self.assertIn("Trust-owned", story)
+        page = c.get(f"/article/{aid}").get_data(as_text=True)
+        self.assertIn("Royal Charter", page)
+        self.assertNotIn("Claims", home)                                   # the claims section is gone
+        self.assertEqual(c.get("/claims").status_code, 404)
+        for path in ("/sources", "/sources?show=long_reads", "/source/exampletimes.com", "/data", "/data/us-inflation-annual"):
+            resp = c.get(path)
+            self.assertEqual(resp.status_code, 200, path)
+        # The Long reads button on Sources saves to config.yaml → briefing.long_reads.
+        self.assertIn("+ Long reads", c.get("/sources").get_data(as_text=True))
+        c.post("/long-reads/guardian", data={"on": "1"})
+        self.assertIn("guardian", read(os.path.join(self.dir, "config.yaml")).split("long_reads:")[1].split("\n")[0])
+        self.assertIn("✓ Long reads", c.get("/sources?show=long_reads").get_data(as_text=True))
+        c.post("/long-reads/guardian", data={"on": "0"})
+        self.assertNotIn("guardian", (read(os.path.join(self.dir, "config.yaml")).split("long_reads:") + [""])[1].split("\n")[0])
+        c.post("/long-reads-aggregator/sunday-long-read", data={"on": "0"})
+        self.assertIn("long_read_aggregators", read(os.path.join(self.dir, "config.yaml")))
+
+
+if __name__ == "__main__":
+    unittest.main()

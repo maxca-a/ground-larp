@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% from '_macros.html' import ownership_block, ratings_block, long_read_button with context %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block body %}
+{% if request.args.get('saved') %}<p class="ok-box">Saved to <code>sources.yaml</code>.</p>{% endif %}
+<div class="title-row">
+  <h1>{{ s.name }} {% if not s.vetted %}<span class="warn">unvetted</span>{% endif %}</h1>
+  <div class="title-actions">{{ long_read_button(s, lr_ids) }}
+  <a class="btn" href="{{ url_for('edit_source', sid=s.id) }}">{{ 'Edit outlet' if s.vetted else 'Vet this outlet' }}</a></div>
+</div>
+{{ ratings_block(s) }}
+<p>{% if s.region %}{{ s.region }} · {% endif %}{% if s.homepage %}<a href="{{ s.homepage }}" target="_blank" rel="noreferrer">{{ s.homepage }}</a> · {% endif %}domains: {{ s.domains|join(', ') or '—' }} · first seen {{ s.first_seen|short }}</p>
+{% if not s.vetted %}
+<div class="card">
+  <h3>To vet this outlet</h3>
+  <p>Research who owns it and how it is rated, then click <a href="{{ url_for('edit_source', sid=s.id) }}"><b>Vet this outlet</b></a> and fill in the form. Its existing articles will move over.
+  Or, if you prefer editing the file, paste this into <code>sources.yaml</code>:</p>
+<pre>- id: {{ s.id|replace('.', '-') }}
+  name: {{ s.name }}
+  homepage: {{ s.homepage or '' }}
+  country:
+  domains: [{{ s.domains|join(', ') }}]
+  feeds: []          # add its RSS feed if it has one
+  ownership:
+    owner:
+    parent:
+    type:            # {{ OWN.keys()|join(' | ') }}
+    funding:
+    checked_on:
+    citations:
+      - {url: , title: }
+  reliability:
+    - {rater: , rating: , url: , status: needs_review}</pre>
+  <p class="muted">Places to look: the outlet's own "About"/ownership page, company filings, its Wikipedia article and
+  <a href="https://en.wikipedia.org/wiki/Wikipedia:Reliable_sources/Perennial_sources" target="_blank" rel="noreferrer">Wikipedia's Perennial sources list</a>.</p>
+</div>
+{% endif %}
+{{ ownership_block(s) }}
+{% if feeds %}<h3>Feeds</h3><table><tr><th>URL</th><th>Status</th><th>Items</th><th>Last fetched</th></tr>
+{% for f in feeds %}<tr><td><code>{{ f.url }}</code></td><td class="feed {{ f.last_status or 'never' }}">{{ f.last_status or 'not fetched' }}{% if f.last_error %}<div class="muted">{{ f.last_error }}</div>{% endif %}</td><td>{{ f.item_count }}</td><td>{{ f.last_fetched|short }}</td></tr>{% endfor %}</table>{% endif %}
+<h3>Recent articles</h3>
+<ul>{% for a in arts %}<li><a href="{{ url_for('article', aid=a.id) }}">{{ a.title }}</a> <span class="muted">{{ (a.published or a.fetched)|short }}</span></li>{% else %}<li class="muted">None yet.</li>{% endfor %}</ul>
+{% endblock %}

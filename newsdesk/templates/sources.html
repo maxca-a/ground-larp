@@ -1,0 +1,66 @@
+{% extends 'base.html' %}{% from '_macros.html' import source_badge, lean_meter, inclusion_buttons, long_read_button with context %}
+{% block title %}Sources{% endblock %}
+{% block body %}
+<div class="title-row"><h1>Sources</h1><a class="btn" href="{{ url_for('new_source') }}">+ Add outlet</a></div>
+<p class="muted narrowish">Sorted by reliability: the aggregate score from
+<a href="{{ LIN.url }}" target="_blank" rel="noreferrer">{{ LIN.name }}</a> (0–1, combining NewsGuard, MBFC, Ad Fontes, fact-checkers and others).
+Lean is the US partisan audience measure from <a href="{{ ROBERTSON.url }}" target="_blank" rel="noreferrer">{{ ROBERTSON.name }}</a>, or a cited rating you entered.
+<b>Which outlets are included:</b> yours always are, unless you exclude them; outlets found by searches only if their reliability is at least <b>{{ '%.2f'|format(floor) }}</b>
+(<code>min_reliability</code> in <code>config.yaml</code>). Excluded outlets are neither shown nor fetched.</p>
+
+<form class="toolbar compact" method="get">
+  <div class="seg-links">
+    {% for k, label in [('included', 'Included'), ('excluded', 'Left out'), ('independent', 'Independent'), ('long_reads', 'Long reads'), ('all', 'All')] %}
+    <a href="{{ url_for('sources', show=k, region=region or None, sort=sort) }}" class="{{ 'on' if show == k }}">{{ label }} <span>{{ tally[k] }}</span></a>
+    {% endfor %}
+  </div>
+  <input type="hidden" name="show" value="{{ show }}">
+  <label>Region <select name="region" onchange="this.form.submit()"><option value="">All regions</option>
+    {% for r in regions %}<option {{ 'selected' if r == region }}>{{ r }}</option>{% endfor %}</select></label>
+  <label>Sort <select name="sort" onchange="this.form.submit()">
+    {% for k, label in [('reliability', 'Most reliable first'), ('name', 'Name'), ('articles', 'Most articles')] %}<option value="{{ k }}" {{ 'selected' if k == sort }}>{{ label }}</option>{% endfor %}</select></label>
+</form>
+
+<div class="card lr-box">
+  <h3>Long reads</h3>
+  <p class="muted small">Outlets with <b>✓ Long reads</b> supply the list of possible long reads at the top of the
+  <a href="{{ url_for('briefing') }}#long-read">briefing's long read</a>: their analysis, investigation and long-form pieces on news and politics
+  from the last ten days. Other long-form outlets are added as suggestions. Saved to <code>config.yaml → briefing.long_reads</code>.
+  <a href="{{ url_for('sources', show='long_reads') }}">Show the {{ tally.long_reads }} outlets</a>.</p>
+  <p class="small"><b>Aggregators</b> (curated long-form from many publications; a piece is listed only when it bears on today's news):</p>
+  <ul class="agg-list">{% for aid, a in aggregators.items() %}{% set on = aid in agg_on %}
+    <li><form method="post" action="{{ url_for('set_long_read_aggregator', agg=aid) }}" class="lr-toggle">
+      <input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+      <button class="{{ 'on' if on else 'ghost' }}">{{ '✓ On' if on else '+ Turn on' }}</button></form>
+      <a href="{{ a.home }}" target="_blank" rel="noreferrer"><b>{{ a.name }}</b></a> <span class="muted small">· {{ a.about }}</span></li>
+  {% endfor %}</ul>
+</div>
+
+<table class="sources">
+<tr><th>Outlet</th><th>Reliability</th><th>Lean</th><th>Independence</th><th>Owner</th><th class="num">Articles</th><th>In your news</th><th>Long reads</th></tr>
+{% for s in srcs %}{% set rel = s.scores.reliability %}{% set lean = s.scores.lean %}
+<tr class="{{ 'unvetted-row' if not s.vetted }} {{ 'out-row' if not s.included }}">
+  <td><a href="{{ url_for('source', sid=s.id) }}" class="oname">{{ s.name }}</a>
+    {% if not s.vetted %}<em class="tag-unvetted">unvetted</em>{% endif %}
+    <div class="muted">{{ s.region or s.country or '' }}{% if s.vetted %} · <a href="{{ url_for('edit_source', sid=s.id) }}">edit</a>{% else %} · <a href="{{ url_for('edit_source', sid=s.id) }}">vet</a>{% endif %}
+      {% for f in feeds.get(s.id, []) if f.last_status == 'error' %}{% if loop.first %} · <span class="feed error" title="{{ f.last_error }}">feed error</span>{% endif %}{% endfor %}</div></td>
+  <td class="relcell">{% if rel %}<div class="minibar"><span class="r-{{ rel.band.cls }}" style="width:{{ (rel.pc1*100)|round(1) }}%"></span></div>
+      <span class="score r-{{ rel.band.cls }}">{{ '%.2f'|format(rel.pc1) }}</span> <span class="muted">{{ rel.band.label }}</span>
+    {% else %}<span class="muted">not rated</span>{% endif %}</td>
+  <td>{% if s.lean_manual.rating %}<span class="leanword">{{ s.lean_manual.rating }}</span>{% if s.lean_manual.status != 'confirmed' %}<span class="muted">?</span>{% endif %}<div class="muted small">{{ s.lean_manual.rater }}</div>{% endif %}
+      {% if lean %}{{ lean_meter(lean.score, lean.band.label ~ ' US audience (' ~ '%+.2f'|format(lean.score) ~ ')') }} <span class="muted small">{{ lean.band.label }}</span>{% elif not s.lean_manual.rating %}<span class="muted">—</span>{% endif %}</td>
+  <td>{% if s.independence %}<span class="ind i-{{ s.independence }}" title="{{ s.ownership.independence_note }}">{{ INDEP[s.independence] }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+  <td class="owner">{{ s.ownership.owner or '—' }}{% if s.ownership.type %}<div class="muted">{{ OWN.get(s.ownership.type, s.ownership.type) }}</div>{% endif %}</td>
+  <td class="num">{{ counts.get(s.id, 0) }}</td>
+  <td>{{ inclusion_buttons(s) }}<div class="muted small">{{ s.inclusion_reason }}</div></td>
+  <td>{{ long_read_button(s, lr_ids) }}</td>
+</tr>
+{% else %}<tr><td colspan="8" class="muted">No outlets match.</td></tr>{% endfor %}
+</table>
+
+<h2 class="band-title">Discovery searches</h2>
+<p class="muted">Google News searches from <code>config.yaml → discovery.queries</code> and from your <a href="{{ url_for('tabs') }}">tabs</a>. They surface outlets you haven't listed; those only appear in your news if they pass the reliability minimum.</p>
+<table><tr><th>Search</th><th>Status</th><th>Items</th><th>Last fetched</th></tr>
+{% for f in discovery %}<tr><td>{{ f.label }}</td><td class="feed {{ f.last_status or 'never' }}" title="{{ f.last_error or '' }}">{{ f.last_status or 'not fetched' }}</td><td>{{ f.item_count }}</td><td>{{ f.last_fetched|short }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

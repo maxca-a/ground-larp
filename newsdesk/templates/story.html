@@ -1,0 +1,51 @@
+{% extends 'base.html' %}{% from '_macros.html' import source_badge with context %}
+{% block title %}{{ arts[0].title }}
+<script>
+// Reload the summary panel until it is ready.
+(function poll() {
+  var box = document.getElementById('brief');
+  if (!box || box.dataset.state === 'done') return;
+  setTimeout(function () {
+    fetch(box.dataset.src).then(function (r) { return r.text(); }).then(function (html) {
+      box.outerHTML = html; poll();
+    }).catch(function () { setTimeout(poll, 8000); });
+  }, 4000);
+})();
+</script>
+{% endblock %}
+{% block body %}
+{% set lead_pic = arts|selectattr('image')|first %}
+<div class="kicker">Story · {{ arts|map(attribute='source_id')|unique|list|length }} outlets</div>
+<h1 class="headline">{{ arts[0].title }}</h1>
+{% if lead_pic %}<figure class="hero-pic"><img src="{{ lead_pic.image }}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">
+  <figcaption>Picture via {{ sources[lead_pic.source_id].name }}</figcaption></figure>{% endif %}
+{% include '_story_brief.html' %}
+<p class="muted">Grouped by headline similarity (shared keywords). Check the headlines below: grouping can occasionally be wrong.</p>
+<section class="grid3">
+{% for label, counts in breakdown.items() %}
+  <div class="card"><h3>{{ label }}</h3><ul>{% for k, n in counts.most_common() %}<li>{{ k }} — {{ n }}</li>{% endfor %}</ul></div>
+{% endfor %}
+</section>
+<h2 class="band-title">Coverage ({{ arts|length }} articles)</h2>
+<table>
+  <tr><th>Published (UTC)</th><th>Source</th><th>Headline</th><th></th></tr>
+  {% for a in arts %}
+  <tr><td>{{ (a.published or a.fetched)|short }}</td><td>{{ source_badge(sources[a.source_id]) }}</td>
+      <td><a href="{{ a.url }}" target="_blank" rel="noreferrer">{{ a.title }}</a>{% if a.summary %}<div class="muted">{{ a.summary }}</div>{% endif %}</td>
+      <td><a href="{{ url_for('article', aid=a.id) }}">details</a></td></tr>
+  {% endfor %}
+</table>
+
+<script>
+// Reload the summary panel until it is ready.
+(function poll() {
+  var box = document.getElementById('brief');
+  if (!box || box.dataset.state === 'done') return;
+  setTimeout(function () {
+    fetch(box.dataset.src).then(function (r) { return r.text(); }).then(function (html) {
+      box.outerHTML = html; poll();
+    }).catch(function () { setTimeout(poll, 8000); });
+  }, 4000);
+})();
+</script>
+{% endblock %}

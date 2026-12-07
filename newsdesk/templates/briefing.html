@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import source_badge with context %}
+{% from '_rmacros.html' import news_item, expert_item, number_block, pictures, wiki_block, ai_block with context %}
+{% block title %}Daily briefing{% endblock %}
+{% block body %}
+{% if status %}<meta http-equiv="refresh" content="8">{% endif %}
+{% set refs = b.refs or {} %}
+{% set W = b.written or {} %}
+
+{# A paragraph's sources as small numbered links, each naming its outlets or data producer. #}
+{% macro cite(srcs_) -%}
+<span class="cites">{% for r in srcs_ %}{% set x = refs.get(r) %}{% if x %}
+  {% if x.kind == 'story' %}{% set names = x.outlets|map('extract', sources)|map(attribute='name')|list %}
+    <a href="{{ url_for('story', cid=x.cid) }}" title="{{ x.title }} · {{ names[:4]|join(', ') }}{% if names|length > 4 %} +{{ names|length - 4 }}{% endif %}">{{ names[0] if names else r }}{% if names|length > 1 %} +{{ names|length - 1 }}{% endif %}</a>
+  {%- else %}<a href="{{ x.url }}" target="_blank" rel="noreferrer" title="{{ x.title }}" class="dataref">data: {{ x.title|truncate(34) }}</a>{% endif %}
+{% endif %}{% endfor %}</span>
+{%- endmacro %}
+
+<div class="brief-head">
+  <div>
+    <div class="kicker">Daily briefing</div>
+    <h1>{{ today }}</h1>
+    <p class="muted">Written from {{ b.n_stories }} stories ({{ b.n_articles }} articles) in the last {{ b.hours }} hours ·
+      {% if selected %}favouring <a href="{{ url_for('briefing_settings') }}">{{ selected|length }} outlets you picked</a>{% else %}<a href="{{ url_for('briefing_settings') }}">pick the outlets to favour</a>{% endif %}
+      · built {{ b.built|ago }}</p>
+  </div>
+  <div class="brief-actions">
+    {% if ai_ok %}<form method="post" action="{{ url_for('briefing_write') }}"><button>Rewrite</button></form>{% else %}<a class="btn" href="{{ url_for('briefing', rebuild=1) }}">Rebuild</a>{% endif %}
+    <a href="{{ url_for('briefing_settings') }}">Outlets</a></div>
+</div>
+
+{% if status == 'reading' %}<p class="ok-box">Reading today's articles in full through smry (paced to its limit of 10 a minute)… then Claude writes. This page refreshes by itself.</p>
+{% elif status == 'writing' %}<p class="ok-box">Claude is writing today's briefing and long read… this page refreshes by itself (a minute or two).</p>
+{% elif status %}<p class="ok-box">Updating…</p>{% endif %}
+{% if W.by == 'digest' %}
+  <div class="notice">{% if W.error %}<b>Claude could not write today's briefing:</b> {{ W.error }} {% endif %}
+  This is the plain digest: each paragraph is assembled from one story's headline and its outlets' own summary.
+  {% if not ai_ok %}For a briefing written in paragraphs that pull the stories together, let Claude write it: {{ ai_why }}{% endif %}</div>
+{% elif W.by == 'claude' %}
+  <p class="muted small">Written by {{ W.model }} from the stories and data listed under each section{% if b.smry %}, reading {{ b.smry.read }} of the {{ b.smry.stories }} stories' articles in full through <a href="https://smry.ai" target="_blank" rel="noreferrer">smry</a> (paywalled outlets skipped){% endif %}, in its own words. Each paragraph names its sources; hover a source for the headline. Check anything that matters to you at the source.</p>
+{% endif %}
+
+<nav class="toc"><a href="#world">World</a><a href="#usa">USA</a><a href="#europe">France &amp; Europe</a><a href="#long-read">Long reads</a><a href="#how">How this is made</a></nav>
+
+{% for key, label in SECTIONS %}
+{% set sec = (W.sections or {}).get(key) or {} %}
+{% set pic = (b.sections[key]|selectattr('image')|first) %}
+<section class="band brief-band" id="{{ key }}">
+  <h2 class="band-title">{{ label }}</h2>
+  <div class="brief-sec">
+    <div class="brief-text">
+      {% if sec.headline %}<h3 class="sec-head">{{ sec.headline }}</h3>{% endif %}
+      {% if pic %}<figure class="sec-pic"><img src="{{ pic.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">
+        <figcaption>{{ pic.title }} · picture via {{ sources[pic.image_from].name if sources.get(pic.image_from) else 'the outlet' }}</figcaption></figure>{% endif %}
+      {% for para in sec.paragraphs or [] %}
+        <p class="brief-p">{{ para.text }} {{ cite(para.sources) }}</p>
+      {% else %}<p class="muted">Nothing in this section today.</p>{% endfor %}
+      {% if b.sections[key] %}
+      <details class="drawn"><summary>Stories this section draws on ({{ b.sections[key]|length }})</summary>
+        <ul>{% for c in b.sections[key] %}<li><a href="{{ url_for('story', cid=c.cid) }}">{{ c.title }}</a> <span class="muted small">· {{ c.outlets|length }} outlets{% if c.picked %}, {{ c.picked|length }} of yours{% endif %}{% if c.article %} · read in full: <a href="{{ c.article.url }}" target="_blank" rel="noreferrer">{{ sources[c.article.source_id].name if sources.get(c.article.source_id) else 'article' }}</a>{% endif %}</span></li>{% endfor %}</ul>
+      </details>{% endif %}
+    </div>
+    <aside class="brief-data">
+      <div class="kicker">The numbers</div>
+      {% for f in figures[key] %}
+        {{ f.chart }}
+        <p class="small"><b>Latest:</b> {{ f.latest }}</p>
+        <details class="method"><summary>Producer and method</summary>
+          <p><b>{{ f.source_org or 'World Bank' }}</b></p><p>{{ f.methodology or '—' }}</p>
+          <p><a href="{{ f.docs_url }}" target="_blank" rel="noreferrer">Source page</a> · retrieved {{ f.retrieved|short }} · <a href="{{ url_for('dataset', did=f.id) }}">all values</a></p></details>
+      {% else %}<p class="muted small">No data series for this section. Add some under <code>briefing.data</code> in <code>config.yaml</code>.</p>{% endfor %}
+      {% if loop.first and b.most_covered %}{{ bar_chart(b.most_covered, "Today's most-covered stories", units="outlets") }}{% endif %}
+    </aside>
+  </div>
+</section>
+{% endfor %}
+
+<section class="band longread-teaser" id="long-read">
+  <h2 class="band-title">Long reads</h2>
+  {% set lrs = b.long_reads %}{% set lr = b.long_read %}
+  <p>{% if lr and lr.piece %}Featured today: <a href="{{ url_for('long_reads') }}#featured"><b>{{ lr.piece.title }}</b></a> ({{ lr.piece.outlet }}).{% endif %}
+    {% if lrs %}{{ (lrs.analysis or [])|length + (lrs.long or [])|length + (lrs.mine or [])|length + (lrs.more or [])|length }} analysis pieces and long reads, each one can be read in full and cross-checked.{% endif %}
+    <a class="btn" href="{{ url_for('long_reads') }}">Open Long reads →</a></p>
+</section>
+
+<section class="band" id="how"><h2 class="band-title">How this briefing is made</h2>
+<ul class="how">
+  <li><b>Stories</b> are groups of headlines from different outlets that share enough keywords, from the last {{ b.hours }} hours, only from outlets included in your news, ranked by number of outlets (<a href="{{ url_for('briefing_settings') }}">your picked outlets</a> count double) plus their average reliability.</li>
+  <li><b>Sections</b> are assigned by counting place words (Washington, Congress… / France, Paris, EU, Berlin…) in each story, nudged by the outlets' home region. A few stories will be misfiled.</li>
+  <li><b>The text</b> is {% if W.by == 'claude' %}written by Claude from those stories' headlines and the outlets' summaries plus the data series, with every paragraph listing what it used{% else %}assembled from each story's headline and its outlets' summary (Claude can write proper paragraphs when enabled){% endif %}. Nothing on the page comes from anywhere other than the linked sources.</li>
+  <li><b>Charts</b> are official series from the World Bank API with the producer's definition.</li>
+  <li><b>Long reads</b> have their own tab: <a href="{{ url_for('long_reads') }}#how">how they are chosen</a>.</li>
+</ul></section>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit ' ~ e.name if original_id else 'Add outlet' }}{% endblock %}
+{% block body %}
+<div class="kicker">{{ 'Edit outlet' if original_id else ('Vet discovered outlet' if discovered else 'New outlet') }}</div>
+<h1>{{ e.name or 'New outlet' }}</h1>
+<p class="muted">Saved to <code>sources.yaml</code> (your comments are kept; the previous version is saved as <code>sources.yaml.bak</code>).
+{% if discovered %}Saving adds this outlet to your vetted list and moves its {{ 'existing ' }}articles to it.{% endif %}</p>
+{% if error %}<p class="error-box">{{ error }}</p>{% endif %}
+
+<form method="post" class="editor">
+  <fieldset>
+    <legend>Outlet</legend>
+    <div class="row2">
+      <label>Name<input name="name" value="{{ e.name }}" required></label>
+      <label>ID <span class="hint">lowercase, used in links and in the file</span><input name="id" value="{{ e.id }}" required pattern="[a-z0-9][a-z0-9.\-]*"></label>
+    </div>
+    <div class="row2">
+      <label>Homepage<input name="homepage" type="url" value="{{ e.homepage }}" placeholder="https://"></label>
+      <label>Country <span class="hint">two-letter code, e.g. GB, US, IN</span><input name="country" value="{{ e.country }}" maxlength="3"></label>
+    </div>
+    <label>Region <span class="hint">used to group and filter outlets</span><input name="region" value="{{ e.region }}" list="regions" placeholder="e.g. South Asia"></label>
+    <datalist id="regions">{% for r in regions %}<option>{{ r }}</option>{% endfor %}</datalist>
+    <label>Domains <span class="hint">comma-separated; articles from these sites are credited to this outlet</span>
+      <input name="domains" value="{{ e.domains|join(', ') }}" placeholder="example.com, example.co.uk"></label>
+    <label>RSS feeds <span class="hint">one URL per line</span>
+      <textarea name="feeds" rows="3" placeholder="https://example.com/rss.xml">{{ e.feeds|join('\n') }}</textarea></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Ownership</legend>
+    <div class="row2">
+      <label>Owner<input name="own_owner" value="{{ e.ownership.owner }}"></label>
+      <label>Ultimate parent / control<input name="own_parent" value="{{ e.ownership.parent }}"></label>
+    </div>
+    <div class="row2">
+      <label>Ownership type<select name="own_type"><option value="">—</option>
+        {% for k, v in OWN.items() %}<option value="{{ k }}" {{ 'selected' if e.ownership.type == k }}>{{ v }}</option>{% endfor %}</select></label>
+      <label>Checked on <span class="hint">set once you've confirmed it against the citations</span><input name="own_checked_on" type="date" value="{{ e.ownership.checked_on }}"></label>
+    </div>
+    <label>Funding<input name="own_funding" value="{{ e.ownership.funding }}"></label>
+    <div class="row2">
+      <label>Independence <span class="hint">free of control by a state, a listed/conglomerate company or one wealthy owner?</span><select name="own_independence"><option value="">— not assessed</option>
+        {% for k, v in INDEP.items() %}<option value="{{ k }}" {{ 'selected' if e.ownership.independence == k }}>{{ v }}</option>{% endfor %}</select></label>
+      <label>Why <span class="hint">one line</span><input name="own_independence_note" value="{{ e.ownership.independence_note }}" placeholder="e.g. owned by a nonprofit endowment fund; no ads"></label>
+    </div>
+    <label>Notes<textarea name="own_notes" rows="2">{{ e.ownership.notes }}</textarea></label>
+    <div class="subhead">Citations</div>
+    <div class="rows" id="cit">
+      {% for c in e.citations + [{}] %}
+      <div class="row3 rowitem">
+        <input name="cit_url" type="url" value="{{ c.url }}" placeholder="https://… (source for the ownership facts)">
+        <input name="cit_title" value="{{ c.title }}" placeholder="Title">
+        <input name="cit_date" type="date" value="{{ c.date }}">
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="ghost" data-add="cit">+ Add citation</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>Reliability ratings</legend>
+    <datalist id="ratings"><option>Generally reliable</option><option>No consensus</option><option>Additional considerations</option><option>Generally unreliable</option><option>Deprecated</option></datalist>
+    <div class="rows" id="rel">
+      {% for r in e.reliability + [{}] %}
+      <div class="rowitem card rel-row">
+        <div class="row2">
+          <label>Rater<input name="rel_rater" value="{{ r.rater }}" placeholder="e.g. Wikipedia Perennial sources (WP:RSP)"></label>
+          <label>Rating<input name="rel_rating" value="{{ r.rating }}" list="ratings"></label>
+        </div>
+        <div class="row2">
+          <label>Link to the rating<input name="rel_url" type="url" value="{{ r.url }}"></label>
+          <label>Status<select name="rel_status">
+            <option value="needs_review" {{ 'selected' if r.status != 'confirmed' }}>needs review</option>
+            <option value="confirmed" {{ 'selected' if r.status == 'confirmed' }}>confirmed</option></select></label>
+        </div>
+        <div class="row2">
+          <label>Notes<input name="rel_notes" value="{{ r.notes }}"></label>
+          <label>Checked on<input name="rel_checked_on" type="date" value="{{ r.checked_on }}"></label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="ghost" data-add="rel">+ Add rating</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>Political lean (optional, cited)</legend>
+    <p class="muted">Lean is shown automatically from {{ ROBERTSON.name }} when the outlet is in that dataset (US audiences only).
+      Use this for outlets it doesn't cover or where a better source exists, and say who rated it.</p>
+    <div class="row2">
+      <label>Rating<input name="lean_rating" value="{{ e.lean.rating }}" list="leans" placeholder="e.g. Left, Centre-left, Centre"></label>
+      <label>Rated by<input name="lean_rater" value="{{ e.lean.rater }}" placeholder="e.g. Wikipedia (political position), AllSides, MBFC"></label>
+    </div>
+    <datalist id="leans"><option>Left</option><option>Centre-left</option><option>Centre</option><option>Centre-right</option><option>Right</option></datalist>
+    <div class="row2">
+      <label>Link<input name="lean_url" type="url" value="{{ e.lean.url }}"></label>
+      <label>Status<select name="lean_status"><option value="needs_review" {{ 'selected' if e.lean.status != 'confirmed' }}>needs review</option><option value="confirmed" {{ 'selected' if e.lean.status == 'confirmed' }}>confirmed</option></select></label>
+    </div>
+    <label>Notes<input name="lean_notes" value="{{ e.lean.notes }}"></label>
+  </fieldset>
+
+  <div class="actions">
+    <button>Save outlet</button>
+    <a href="{{ url_for('source', sid=original_id or (discovered.id if discovered else '')) if (original_id or discovered) else url_for('sources') }}">Cancel</a>
+  </div>
+</form>
+
+{% if original_id %}
+<form method="post" action="{{ url_for('remove_source', sid=original_id) }}" class="danger-zone"
+      onsubmit="return window.confirm('Remove {{ e.name }} from sources.yaml? Its articles stay, marked unvetted.')">
+  <span class="muted">Removing takes the outlet out of <code>sources.yaml</code> and stops its feeds. Its articles stay, shown as unvetted.</span>
+  <button class="danger">Remove from my sources</button>
+</form>
+{% endif %}
+
+<script>
+// "+ Add" buttons: copy the last row with its fields emptied.
+document.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+  const box = document.getElementById(btn.dataset.add);
+  const row = box.lastElementChild.cloneNode(true);
+  row.querySelectorAll('input').forEach(i => i.value = '');
+  row.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
+  box.appendChild(row);
+  row.querySelector('input').focus();
+}));
+</script>
+{% endblock %}

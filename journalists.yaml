@@ -1,0 +1,233 @@
+# Journalists you follow. Edit here or on the Journalists page.
+#
+#   outlet:      id of an outlet in sources.yaml (shows its reliability, lean, independence)
+#   outlet_name: employer as text, when they are not in sources.yaml (newsletter, freelance…)
+#   bluesky / mastodon: posts are read from the public RSS feed of these profiles
+#   x:           shown as a link only (X has no free feed)
+#   lean:        only with a source you can point to: {rating, rater, url, status}
+#
+# Seeded 2026-12-05. Employer and role come from each person's own Bluesky bio as found
+# that day through Bluesky's public directory; they change, so check them now and then.
+
+# --- Investigations
+- id: eliot-higgins
+  name: Eliot Higgins
+  outlet: bellingcat
+  role: Founder and creative director
+  beat: Open-source investigations, conflicts, disinformation
+  country: GB
+  bluesky: eliothiggins.bsky.social
+
+- id: fabrice-arfi
+  name: Fabrice Arfi
+  outlet: mediapart
+  role: Co-head of investigations
+  beat: Political and financial investigations in France
+  country: FR
+  bluesky: fabricearfi.bsky.social
+
+- id: edwy-plenel
+  name: Edwy Plenel
+  outlet: mediapart
+  role: Co-founder
+  beat: French politics, press freedom
+  country: FR
+  bluesky: edwyplenel.bsky.social
+
+- id: jason-leopold
+  name: Jason Leopold
+  outlet_name: Bloomberg News
+  role: Investigative reporter
+  beat: FOIA, government records
+  country: US
+  bluesky: jasonleopold.bsky.social
+
+- id: drew-sullivan
+  name: Drew Sullivan
+  outlet: occrp
+  role: Publisher and co-founder
+  beat: Organised crime and corruption
+  bluesky: drewoccrp.bsky.social
+
+# --- Economy
+- id: heather-long
+  name: Heather Long
+  outlet_name: The Washington Post
+  role: Economics columnist
+  beat: US economy, jobs, inflation
+  country: US
+  bluesky: byheatherlong.bsky.social
+
+- id: paul-krugman
+  name: Paul Krugman
+  outlet_name: Own newsletter (Substack); formerly The New York Times
+  role: Economist and columnist
+  beat: Economics, trade, US politics
+  country: US
+  bluesky: pkrugman.bsky.social
+
+  substack: paulkrugman
+- id: rana-foroohar
+  name: Rana Foroohar
+  outlet: financial-times
+  role: Columnist and associate editor
+  beat: Global business and economics
+  country: US
+  bluesky: ranaforoohar.bsky.social
+
+- id: christian-chavagneux
+  name: Christian Chavagneux
+  outlet: alternatives-economiques
+  role: Editorialist
+  beat: Economics, finance
+  country: FR
+  bluesky: chrisaltereco.bsky.social
+
+- id: salome-saque
+  name: Salomé Saqué
+  outlet: blast
+  role: Journalist
+  beat: Economy and social inequality, women's rights, ecology
+  country: FR
+  bluesky: salomesaque.bsky.social
+  notes: Employer from assistant knowledge (known for her work at Blast); her bio names no employer. Check.
+
+# --- Tech
+- id: casey-newton
+  name: Casey Newton
+  outlet_name: Platformer (own newsletter)
+  role: Founder and editor
+  beat: Tech platforms, AI
+  country: US
+  bluesky: caseynewton.bsky.social
+
+- id: karen-hao
+  name: Karen Hao
+  outlet_name: Freelance; author of Empire of AI
+  role: AI reporter
+  beat: Artificial intelligence and its industry
+  bluesky: karenhao.bsky.social
+
+- id: ryan-mac
+  name: Ryan Mac
+  outlet: nytimes
+  role: Tech reporter
+  beat: Tech companies and their leaders
+  country: US
+  bluesky: rmac.bsky.social
+
+- id: molly-white
+  name: Molly White
+  outlet_name: Citation Needed (own newsletter)
+  role: Writer and researcher
+  beat: Crypto, tech industry, politics of tech
+  country: US
+  bluesky: molly.wiki
+
+- id: aditi-agrawal
+  name: Aditi Agrawal
+  outlet_name: Freelance
+  role: Technology journalist
+  beat: Tech policy in India
+  country: IN
+  bluesky: aditimuses.bsky.social
+
+# --- Climate
+- id: david-wallace-wells
+  name: David Wallace-Wells
+  outlet: nytimes
+  role: Opinion writer and magazine columnist
+  beat: Climate change
+  country: US
+  bluesky: dwallacewells.bsky.social
+
+- id: emily-atkin
+  name: Emily Atkin
+  outlet_name: HEATED (own newsletter)
+  role: Founder
+  beat: Climate accountability
+  country: US
+  bluesky: emorwee.bsky.social
+
+- id: kate-aronoff
+  name: Kate Aronoff
+  outlet_name: The New Republic
+  role: Staff writer
+  beat: Climate and energy politics
+  country: US
+  bluesky: katearonoff.bsky.social
+
+# --- World and geopolitics
+- id: gideon-rachman
+  name: Gideon Rachman
+  outlet: financial-times
+  role: Chief foreign affairs columnist
+  beat: Geopolitics
+  country: GB
+  bluesky: gideonrachman.bsky.social
+
+- id: shashank-joshi
+  name: Shashank Joshi
+  outlet: economist
+  role: Washington bureau chief (previously defence editor)
+  beat: Defence, security, US politics
+  country: GB
+  bluesky: shashj.bsky.social
+
+- id: peter-beaumont
+  name: Peter Beaumont
+  outlet: guardian
+  role: Senior international correspondent
+  beat: Conflicts, international affairs
+  country: GB
+  bluesky: petersbeaumont1.bsky.social
+
+- id: natasha-bertrand
+  name: Natasha Bertrand
+  outlet_name: CNN
+  role: National security correspondent
+  beat: National security, Pentagon
+  country: US
+  bluesky: natashabertrand.bsky.social
+
+- id: patricia-campos-mello
+  name: Patricia Campos Mello
+  outlet_name: Folha de S.Paulo
+  role: Reporter and commentator
+  beat: Brazil, international affairs, disinformation
+  country: BR
+  bluesky: camposmello.bsky.social
+
+# --- South Asia
+- id: dhanya-rajendran
+  name: Dhanya Rajendran
+  outlet_name: The News Minute
+  role: Editor
+  beat: South India, Indian politics, media
+  country: IN
+  bluesky: dhanyarajendran.bsky.social
+
+- id: nitin-sethi
+  name: Nitin Sethi
+  outlet_name: The Reporters' Collective
+  role: Founding editor
+  beat: Investigations into Indian government and business
+  country: IN
+  bluesky: nitset.bsky.social
+
+# --- Health and science
+- id: natasha-loder
+  name: Natasha Loder
+  outlet: economist
+  role: Health editor
+  beat: Global health
+  country: GB
+  bluesky: natashaloder.bsky.social
+
+- id: julia-carrie-wong
+  name: Julia Carrie Wong
+  outlet: guardian
+  role: Senior reporter, Guardian US
+  beat: Tech, extremism, US news
+  country: US
+  bluesky: joolia.bsky.social

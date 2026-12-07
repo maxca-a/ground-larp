@@ -1,0 +1,57 @@
+{% from '_macros.html' import lean_meter with context %}
+{# Ratings for an outlet that may not be in your sources (search results). #}
+{% macro mini_scores(sc) -%}
+{%- set rel = sc.reliability -%}{%- set lean = sc.lean -%}
+{% if rel %}<span class="score r-{{ rel.band.cls }}" title="Reliability {{ '%.2f'|format(rel.pc1) }} ({{ rel.band.label }}), {{ LIN.name }}">{{ '%.2f'|format(rel.pc1) }}</span>{% else %}<span class="score r-none" title="Not rated by {{ LIN.name }}">n/r</span>{% endif %}
+{% if lean %}{{ lean_meter(lean.score, lean.band.label ~ ' US audience (' ~ '%+.2f'|format(lean.score) ~ '), ' ~ ROBERTSON.name) }}{% endif %}
+{%- endmacro %}
+
+{% macro news_item(n) -%}
+<li class="ritem"><a href="{{ n.url }}" target="_blank" rel="noreferrer">{{ n.title }}</a>
+  <div class="muted small">{{ n.outlet }} {{ mini_scores(n.scores) }}{% if n.published %} · {{ n.published|ago }}{% endif %}</div></li>
+{%- endmacro %}
+
+{% macro expert_item(e) -%}
+{%- set o = e.org -%}
+<li class="ritem expert"><a href="{{ e.url }}" target="_blank" rel="noreferrer">{{ e.title }}</a>
+  <div class="small"><b>{{ o.name }}</b> <span class="muted">· {{ o.type }} · {{ o.country }}{% if e.published %} · {{ e.published|ago }}{% endif %}</span></div>
+  <div class="muted small">Funding: {{ o.funding }}
+    {% if o.lean and o.lean.rating and o.lean.rating != 'Not rated' %} · Lean: <span class="leanword">{{ o.lean.rating }}</span>
+      per {% if o.lean.url %}<a href="{{ o.lean.url }}" target="_blank" rel="noreferrer">{{ o.lean.rater }}</a>{% else %}{{ o.lean.rater }}{% endif %}{% if o.lean.status != 'confirmed' %} (needs review){% endif %}{% endif %}
+    {{ mini_scores(e.scores) }}</div></li>
+{%- endmacro %}
+
+{% macro number_block(n) -%}
+<div class="numblock">
+  {{ line_chart(n.series, n.name, note='Source: ' ~ n.source_org) }}
+  <details class="method"><summary>How these numbers were produced</summary>
+    <p><b>Producer:</b> {{ n.source_org }}</p>
+    <p><b>Definition and method:</b> {{ n.methodology or 'Not provided by the API.' }}</p>
+    <p><b>Retrieved from:</b> <a href="{{ n.docs_url }}" target="_blank" rel="noreferrer">World Bank, {{ n.id }}</a> · <code class="small">{{ n.api_url }}</code></p>
+  </details>
+</div>
+{%- endmacro %}
+
+{% macro pictures(pics) -%}
+{% if pics %}<div class="picgrid">{% for p in pics %}
+  <figure><a href="{{ p.page }}" target="_blank" rel="noreferrer"><img src="{{ p.thumb }}" alt="{{ p.title }}" loading="lazy" referrerpolicy="no-referrer"></a>
+    <figcaption>{{ p.title|truncate(60) }} · {{ p.author|truncate(40) }} · {{ p.license }} · <a href="{{ p.page }}" target="_blank" rel="noreferrer">Wikimedia Commons</a></figcaption></figure>
+{% endfor %}</div>{% endif %}
+{%- endmacro %}
+
+{% macro wiki_block(w) -%}
+{% if w %}<div class="wiki">
+  {% if w.image %}<img src="{{ w.image }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+  <div><div class="kicker">Background · Wikipedia</div><h3><a href="{{ w.url }}" target="_blank" rel="noreferrer">{{ w.title }}</a></h3>
+    {% if w.description %}<div class="muted small">{{ w.description }}</div>{% endif %}
+    <p>{{ w.extract }}</p></div>
+</div>{% endif %}
+{%- endmacro %}
+
+{% macro ai_block(out) -%}
+{% if out %}{% if out.error %}<p class="error-box">{{ out.error }}</p>
+{% else %}<div class="ai-text">
+  {% for b in out.blocks %}<div class="ai-para">{{ b.text|markdownish }}{% if b.citations %}<span class="cites">{% for c in b.citations %}<a href="{{ c.url }}" target="_blank" rel="noreferrer" title="{{ c.title }}">[{{ loop.index }}]</a>{% endfor %}</span>{% endif %}</div>{% endfor %}
+  <p class="muted small">Written by {{ out.model }} from the sources on this page and its own web searches; each link goes to the source it relies on. {{ out.usage.input }} input / {{ out.usage.output }} output tokens.</p>
+</div>{% endif %}{% endif %}
+{%- endmacro %}

@@ -1,0 +1,166 @@
+# Ground Larp
+
+(The code still lives in the `newsdesk` package; only the name on screen changed.)
+
+A personal news aggregator that runs on your own computer. For every story it shows
+who published it, who owns that outlet, how the outlet is rated and by whom, and
+where those facts come from.
+
+## Run it
+
+```bash
+cd newsdesk
+python3 -m venv .venv                 # private Python environment for this app
+source .venv/bin/activate             # Windows: .venv\Scripts\activate
+pip install -r requirements.txt       # flask (web UI), feedparser (RSS), pyyaml, requests
+python -m newsdesk fetch              # fetch every feed once and print which work
+python -m newsdesk data               # download the official data series
+python -m newsdesk serve              # open http://127.0.0.1:8765
+```
+
+**Or just double-click.** The **Newsdesk** icon on your Desktop (also in the app menu) runs
+`start-newsdesk.sh`. It starts the server in the background if it isn't running, then opens
+the page in your browser; output goes to `newsdesk.log`. **Stop newsdesk** at the bottom of
+any page shuts the server down. On a new machine, the first double-click creates `.venv` and
+installs the requirements. If you move this folder, update the paths in `newsdesk.desktop`
+and copy it to `~/Desktop` and `~/.local/share/applications` again.
+
+`serve` fetches again every 30 minutes for as long as it runs. It only listens on
+127.0.0.1, so other devices on your network cannot reach it.
+
+## Files you edit
+
+| File | Purpose |
+|---|---|
+| `sources.yaml` | Your base list of outlets: feeds, ownership chain, funding, ratings, citations |
+| `config.yaml` | Your tabs (keywords and searches) and discovery searches |
+| `journalists.yaml` | Journalists you follow: employer, beat, Bluesky / Mastodon / X accounts |
+| `ratings/` | The two published rating datasets (reliability, lean) with their citations |
+| `datasets.yaml` | Official statistics to keep as evidence (World Bank; FRED with a free key) |
+
+You can also edit both from the web page instead of the files:
+
+- **Sources → Edit / Vet / + Add outlet** opens a form for an outlet's feeds, domains, ownership,
+  citations and ratings. Saving writes `sources.yaml` and keeps your comments; the previous version
+  is kept as `sources.yaml.bak`. Removing an outlet keeps its articles, shown as unvetted.
+- **+ Edit tabs** (in the tab bar) adds, renames, reorders and deletes tabs. A tab has
+  **keywords** (tag any article that mentions them) and an optional **search** (a Google News
+  query run on every fetch, so the tab fills with its own coverage). Saved to `config.yaml`.
+  A new tab is filled straight away. In the file a tab looks like:
+
+  ```yaml
+  topics:
+    india:
+      keywords: [India, Indian, Delhi, Mumbai, Modi]
+      search: India OR Delhi when:2d
+    climate: [climate, emissions]      # the older keywords-only form still works
+  ```
+
+## Daily briefing
+
+**Briefing** shows the last 30 hours in three sections (World, USA, France & Europe) with
+pictures and official data charts. The **Long reads** tab lists the last three weeks' reading on news,
+politics and the economy in two sections: **Analysis** (explainers, columns, economic and data analysis such
+as the FT Big Read or Martin Wolf, The Economist, Project Syndicate, Le Monde's Décodeurs) and **Long reads**
+(narrative, investigative and essay journalism: New Yorker, ProPublica, LRB, aggregators). Each entry gives
+title, journalist, link, topic and a one-sentence explainer. Pieces come from the outlets you marked **Long
+reads** on the Sources page, plus *suggested* pieces from other analysis and long-form outlets, a search of
+them, and long-form aggregators (The Electric Typewriter, The Sunday Long Read, Longreads; switch them on or
+off on the Sources page). Each section is spread across topics (economy counts double), with at most three
+pieces per outlet of yours and one per other outlet. With Claude enabled, Claude writes the explainers and
+looks up bylines the feeds leave out (it leaves them blank rather than guess). One piece is featured and
+cross-referenced. Long-read outlets are saved as `briefing.long_reads` in `config.yaml`, aggregators as
+`briefing.long_read_aggregators`.
+**Outlets** lets you pick the outlets the briefing favours
+(saved as `briefing.outlets` in `config.yaml`). Every rule used is explained at the bottom
+of the page.
+
+## Long reads
+
+**Long reads** (its own tab, next to Briefing) shows the day's list of possible long reads and the
+featured piece. Press **Read & cross-check** on any of them: the piece is read in full through smry
+(paywalled outlets in the smry skip list are never sent; for those Claude reads only the public page),
+other coverage, experts' pieces, Wikipedia and World Bank data are gathered on its keywords, and Claude
+writes a summary, a table of the data it relies on (figure, producer, method), a cross-check (confirmed,
+differs, only in this piece, uncertain) and who the other sources are, citing every claim. Results are
+kept, so reopening one is instant; **Redo** writes it again.
+
+## Search
+
+The search box asks a question of public sources: Google News coverage (each outlet's
+reliability and lean), pieces from the organisations in `experts.yaml` (country, type,
+funding and a cited lean), Wikipedia background, freely licensed pictures from Wikimedia
+Commons (author and licence shown), and World Bank indicators matching the query with their
+definitions. Searches are kept so you can reopen them.
+
+**Optional written answers.** With `ai: {enabled: true}` in `config.yaml` and Anthropic
+credentials (`ant auth login` or `ANTHROPIC_API_KEY`), a button on the Search and Briefing
+pages asks Claude to write an answer or analysis from the gathered sources plus a few web
+searches, with every claim linked. Each run costs money and only happens when you press it.
+
+## Themes
+
+Pick a theme in the top bar: Sober, Dark, Old school, Goofy, Cat, Candy. It's remembered in
+your browser; `?theme=dark` in any URL also sets it.
+
+## Ratings, lean, independence, and what gets included
+
+- **Reliability** comes from Lin et al. (2023, *PNAS Nexus*): one 0–1 score per domain that
+  combines NewsGuard, Media Bias/Fact Check, Ad Fontes Media, professional fact-checkers,
+  Lasser et al. and the Iffy index, for 11,520 domains. Every outlet is looked up by its
+  domains, including ones discovered by searches. Gaps in that data were imputed by the
+  authors, and non-English outlets are covered less: see `ratings/README.md`.
+- **Lean** comes from Robertson et al. (2018): which US partisans share a site, −1 to +1.
+  It only describes US audiences. For outlets it misses (most non-US ones), or where you have
+  a better source, add a cited lean in the outlet's edit form. Some outlets were seeded with
+  the political position from their Wikipedia infobox, marked "needs review".
+- **Independence**: independent / partly independent / not independent, with a one-line
+  reason, stored in `sources.yaml` under `ownership`. Independent means not controlled by a
+  government, a listed or conglomerate company, or one wealthy owner or family.
+- **What gets included**: your `sources.yaml` outlets are shown. Outlets found by searches
+  are shown only if their reliability is at least `min_reliability` (0.7) in `config.yaml`.
+  Use **Include / Auto / Exclude** on the Sources page or an outlet's page to override.
+  Excluded outlets are not fetched at all. The front page's **Outlets** menu can show
+  everything.
+
+## Journalists
+
+**Add by name**: type a name and Ground Larp looks up the rest (employer, country, Bluesky,
+Mastodon, X, Substack, website) in Wikidata, Bluesky's directory and Substack, shows where
+each detail came from, and fills in the form for you to check and save. A Substack found
+only by name is offered as a "possible match" unless something confirms it is the same
+person. Substack posts appear on each card.
+
+The **Journalists** page lists the people in `journalists.yaml`: employer (with that
+outlet's ratings), beat, recent posts, articles with their byline, and "talking about":
+the tabs their posts fall under, their hashtags and recurring words. Posts come from the
+public RSS feeds Bluesky and Mastodon publish for each profile. X has no free feed, so X
+handles are links only. No published dataset rates individual journalists' lean, so a
+personal lean shows only if you add one with its source; otherwise the employer's is shown.
+
+## How it works
+
+- **Fetching** (`newsdesk/fetcher.py`) reads RSS feeds. It stores the headline,
+  summary, link, date and the feed it came from. It does not scrape full article
+  text; you read the article on the publisher's site.
+- **Pictures**: taken from the feed itself (`media:content`, thumbnails, enclosures,
+  or an `<img>` in the summary). For feeds without pictures, newsdesk reads the
+  `og:image` tag (the link-preview picture) from the article page, at most
+  `image_lookup_per_run` pages per fetch. Sites that refuse automated requests are
+  skipped, and Google News links can't be resolved, so some stories show a plain
+  panel with the outlet's name. Turn this off with `image_lookup: false` in `config.yaml`.
+- **Discovery**: each query in `config.yaml` runs a Google News RSS search. Outlets
+  that are not in `sources.yaml` are added as **unvetted** and get a dashed badge.
+  Each one's page has a stub you can fill in and paste into `sources.yaml`.
+- **Stories**: headlines from different outlets with enough keywords in common
+  are grouped into one story. The story page breaks coverage down by ownership
+  type, country and parent company.
+- **Reliability**: each rating names its rater and links to it. Seeded ratings use
+  Wikipedia's Perennial sources list (WP:RSP) and are marked `needs_review`
+  (shown with a "?"). Once you have checked one, set `status: confirmed`.
+- **Data** (`newsdesk/data.py`): each series stores the producing agency, the
+  definition and methodology text, and the exact API request used.
+
+## Tests
+
+`python -m unittest discover tests` runs on sample feeds, with no network access.

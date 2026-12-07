@@ -1,0 +1,20 @@
+# Official statistics to keep on hand as evidence. Each refresh stores the numbers together
+# with the producing agency, the definition/methodology text and the exact API URL used.
+#
+# provider: worldbank -> series is a World Bank indicator code (https://data.worldbank.org/indicator)
+#                        country is an ISO code (USA, GBR, DEU, …) or WLD for the world. No key needed.
+# provider: fred      -> series is a FRED series id (https://fred.stlouisfed.org). Needs a free key in
+#                        the FRED_API_KEY environment variable.
+
+- {id: us-inflation-annual, provider: worldbank, series: FP.CPI.TOTL.ZG, country: USA, topics: [economy]}
+- {id: us-gdp-growth,       provider: worldbank, series: NY.GDP.MKTP.KD.ZG, country: USA, topics: [economy]}
+- {id: world-gdp-growth,    provider: worldbank, series: NY.GDP.MKTP.KD.ZG, country: WLD, topics: [economy]}
+- {id: us-unemployment,     provider: worldbank, series: SL.UEM.TOTL.ZS, country: USA, topics: [economy]}
+- {id: france-inflation,    provider: worldbank, series: FP.CPI.TOTL.ZG, country: FRA, topics: [economy]}
+- {id: euro-area-inflation, provider: worldbank, series: FP.CPI.TOTL.ZG, country: EMU, topics: [economy]}
+- {id: france-unemployment, provider: worldbank, series: SL.UEM.TOTL.ZS, country: FRA, topics: [economy]}
+- {id: world-inflation,     provider: worldbank, series: FP.CPI.TOTL.ZG, country: WLD, topics: [economy]}
+
+# Monthly US series. Uncomment after setting FRED_API_KEY:
+# - {id: us-cpi-monthly,      provider: fred, series: CPIAUCSL, topics: [economy]}
+# - {id: us-unemployment-rate, provider: fred, series: UNRATE, topics: [economy]}

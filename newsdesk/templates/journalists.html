@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% from '_jmacros.html' import person_head, talk_chips, post_item, links with context %}
+{% block title %}Journalists{% endblock %}
+{% block body %}
+<div class="title-row"><h1>Journalists</h1>
+  <form class="findj" action="{{ url_for('find_journalist') }}" method="get">
+    <input name="name" placeholder="Add by name, e.g. Christiane Amanpour" required aria-label="Journalist's name"><button>Find and add</button>
+  </form>
+  <a href="{{ url_for('new_journalist') }}" class="small">or fill in by hand</a></div>
+<p class="muted narrowish">People you follow, who they work for (with that outlet's reliability, lean and independence), what they cover,
+and what they are posting. Posts come from the public RSS feed Bluesky and Mastodon publish for every profile; X has no free feed, so X accounts are links only.
+<b>Lean:</b> no published dataset rates individual journalists, so Ground Larp shows a personal rating only if you add one with its source, and otherwise the employer's.
+"Talking about" lists the tabs their recent posts and articles fall under, their hashtags, and words that recur across several posts.
+Saved to <code>journalists.yaml</code>.</p>
+{% if beat %}<p>Showing people talking about <b>{{ beat }}</b> · <a href="{{ url_for('journalists') }}">show everyone</a></p>{% endif %}
+<div class="people">
+{% for j in people %}
+  <article class="person">
+    {{ person_head(j) }}
+    {{ talk_chips(j) }}
+    {% if j.substack %}<div class="subs"><div class="kicker">Substack</div>
+      <ul class="posts">{% for x in j.substack %}<li class="post"><a href="{{ x.url }}" target="_blank" rel="noreferrer"><b>{{ x.text|truncate(140) }}</b></a>
+        <span class="muted small">{{ x.published|ago }}</span></li>{% endfor %}</ul></div>{% endif %}
+    {% if j.posts %}<ul class="posts">{% for x in j.posts %}{{ post_item(x) }}{% endfor %}</ul>
+    {% elif j.feed_status == 'error' %}<p class="warn small">Could not read posts: {{ j.feed_error }}</p>
+    {% elif j.p.bluesky or j.p.mastodon %}<p class="muted small">Posts appear after the next fetch.</p>
+    {% else %}<p class="muted small">No Bluesky or Mastodon account recorded.</p>{% endif %}
+    <div class="person-foot">{{ links(j.p) }}<a href="{{ url_for('journalist', jid=j.p.id) }}">All posts ({{ j.n_posts }}) and articles ({{ j.articles|length }}) →</a></div>
+  </article>
+{% else %}<p class="muted">No journalists yet. Add one, or edit <code>journalists.yaml</code>.</p>{% endfor %}
+</div>
+{% endblock %}

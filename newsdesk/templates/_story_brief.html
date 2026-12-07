@@ -1,0 +1,29 @@
+{# Summary and cross-check of one story. Reloaded by story.html/article.html until ready. #}
+{% set d = sb.data %}
+<section class="ai-box story-brief" id="brief" data-state="{{ 'done' if d or not sb.ai_ok else 'pending' }}" data-src="{{ url_for('story_brief', cid=sb.cid) }}">
+  <h2>Summary and cross-check</h2>
+  {% if d and d.out and d.out.sections %}
+    {% set refs = {} %}{% for it in d['items'] %}{% set _ = refs.update({it.ref: it}) %}{% endfor %}
+    {% macro chips(srcs_) -%}<span class="cites">{% for r in srcs_ %}{% set it = refs.get(r) %}{% if it %}<a href="{{ it.url }}" target="_blank" rel="noreferrer" title="{{ it.title }}">{{ it.outlet }}</a>{% endif %}{% endfor %}</span>{%- endmacro %}
+    {% set S = d.out.sections %}
+    <h3>What happened</h3>
+    {% for p in S.summary %}<p class="brief-p">{{ p.text }} {{ chips(p.sources) }}</p>{% endfor %}
+    <div class="xcheck">
+      {% for key, label, cls in [('agree', 'Outlets agree', 'ok'), ('differ', 'Where they differ', 'warn'), ('single_source', 'Reported by only one outlet', 'single'), ('unknown', 'Still unknown', 'unk')] %}
+      {% if S[key] %}<div class="xblock x-{{ cls }}"><h4>{{ label }}</h4><ul>{% for p in S[key] %}<li>{{ p.text }} {{ chips(p.sources) }}</li>{% endfor %}</ul></div>{% endif %}
+      {% endfor %}
+    </div>
+    <details class="drawn"><summary>Articles compared ({{ d['items']|length }})</summary><ul>
+      {% for it in d['items'] %}<li><a href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a> <span class="muted small">· {{ it.outlet }} · reliability {{ it.reliability }} · lean {{ it.lean }}{% if it.read %} · <b>read in full via smry</b>{% endif %}</span></li>{% endfor %}
+    </ul></details>
+    <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}" class="redo">
+      <span class="muted small">Written by {{ d.out.model }} {{ sb.built|ago }} from {{ d['items']|length }} outlets' coverage{% if d['items']|selectattr('read')|list %}, {{ d['items']|selectattr('read')|list|length }} read in full through smry{% endif %}, in its own words. Check what matters to you at the source.</span>
+      <button class="ghost tiny">Redo</button></form>
+  {% elif d and d.out and d.out.error %}
+    <p class="notice">Could not write it: {{ d.out.error }}</p>
+    <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}"><button class="ghost">Try again</button></form>
+  {% elif sb.status == 'reading' %}<p class="muted"><span class="spinner inline"></span> Reading the articles in full through smry…</p>
+  {% elif sb.status == 'writing' %}<p class="muted"><span class="spinner inline"></span> Claude is comparing the coverage… (about a minute)</p>
+  {% elif not sb.ai_ok %}<p class="muted small">A summary and cross-check of this story need Claude: {{ sb.ai_why }}</p>
+  {% else %}<p class="muted"><span class="spinner inline"></span> Preparing…</p>{% endif %}
+</section>

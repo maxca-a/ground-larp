@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Briefing outlets{% endblock %}
+{% block body %}
+<div class="kicker">Daily briefing</div>
+<h1>Which outlets should the briefing favour?</h1>
+<p class="muted narrowish">Stories carried by the outlets you tick count double when the briefing is ranked, and a story that none of them carried
+needs at least three other outlets to make it in. Leave everything unticked to treat all included outlets equally.
+Saved to <code>config.yaml → briefing.outlets</code>. Sorted by reliability within each region.</p>
+<form method="post" class="editor wide-editor">
+  <div class="actions"><button>Save and rebuild today's briefing</button>
+    <button type="button" class="ghost" onclick="document.querySelectorAll('.pick input').forEach(i=>i.checked=false)">Clear all</button></div>
+  {% for g, outlets in groups %}
+  <fieldset><legend>{{ g }} <span class="muted small">({{ outlets|length }})</span>
+    <button type="button" class="ghost tiny" onclick="this.closest('fieldset').querySelectorAll('input').forEach(i=>i.checked=true)">tick all</button></legend>
+    <div class="pick">
+    {% for s in outlets %}{% set rel = s.scores.reliability %}
+      <label class="pickrow"><input type="checkbox" name="outlet" value="{{ s.id }}" {{ 'checked' if s.id in selected }}>
+        <span><b>{{ s.name }}</b> {% if rel %}<span class="score r-{{ rel.band.cls }}">{{ '%.2f'|format(rel.pc1) }}</span>{% endif %}
+        {% if s.independence == 'independent' %}<span class="indep">Indep.</span>{% endif %}</span></label>
+    {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="actions"><button>Save and rebuild today's briefing</button></div>
+</form>
+{% endblock %}

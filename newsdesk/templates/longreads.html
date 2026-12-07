@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import source_badge with context %}
+{% from '_rmacros.html' import news_item, expert_item, number_block, pictures, wiki_block, ai_block with context %}
+{% block title %}Long reads{% endblock %}
+{% block body %}
+{% if status %}<meta http-equiv="refresh" content="10">{% endif %}
+<div class="brief-head">
+  <div><div class="kicker">Long reads</div><h1>{{ today }}</h1>
+    <p class="muted">Analysis, investigation and long-form on today's news · built with the <a href="{{ url_for('briefing') }}">briefing</a> {{ b.built|ago }}
+      · <a href="{{ url_for('sources', show='long_reads') }}">your long-read outlets</a></p></div>
+  <div class="brief-actions"><a class="btn" href="{{ url_for('briefing', rebuild=1) }}">Rebuild</a></div>
+</div>
+{% if status %}<p class="ok-box">The briefing is being rebuilt; explainers and the featured piece's guide arrive at the end. This page refreshes by itself.</p>{% endif %}
+{% if not lrs %}<p class="notice">Today's briefing was built before the long-read list existed. <a href="{{ url_for('briefing', rebuild=1) }}">Rebuild it</a> to get the list.</p>{% endif %}
+
+{% if recent %}<details class="drawn"><summary>Pieces you have read and cross-checked ({{ recent|length }})</summary><ul>
+  {% for r in recent %}<li><a href="{{ url_for('long_read', rid=r.rid) }}">{{ r.title }}</a> <span class="muted small">· {{ r.outlet }} · {{ r.built|ago }}</span></li>{% endfor %}
+</ul></details>{% endif %}
+
+{% macro lr_item(it) -%}
+<li class="lr-item">
+  <a class="lr-t" href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a>
+  <div class="lr-meta">
+    {% if it.author %}<span class="lr-by">by {{ it.author }}</span>{% if it.author_by %} <span class="muted small" title="The feed gave no byline; Claude found it by web search. Check it at the link.">(found by search)</span>{% endif %}
+    {% else %}<span class="muted">author not given by the outlet</span>{% endif %}
+    · {% if it.source_id and sources.get(it.source_id) %}<a href="{{ url_for('source', sid=it.source_id) }}">{{ sources[it.source_id].name }}</a>{% else %}{{ it.outlet }}{% endif %}
+    {% if it.via != 'your feeds' %}<span class="muted small">· via {{ it.via }}{% if it.collection %} (“{{ it.collection }}”){% endif %}</span>{% endif %}
+    {% if it.published %}<span class="muted small">· {{ it.published|ago }}</span>{% endif %}
+    {% if it.topic %}<span class="lr-tag">{{ it.topic }}</span>{% endif %}{% if it.mine is defined and not it.mine %}<span class="lr-tag sugg" title="Not one of your long-read outlets">suggested</span>{% endif %}
+  </div>
+  {% if it.explainer %}<p class="lr-x">{{ it.explainer }}{% if it.explainer_by == 'outlet' %} <span class="muted small">(the outlet's standfirst)</span>{% endif %}</p>{% endif %}
+  {% set rid = read_id(it.url) %}
+  {% if rid in done %}<a class="lr-go" href="{{ url_for('long_read', rid=rid) }}">{{ 'Summary and cross-check →' if done[rid].built else 'Being read… →' }}</a>
+  {% elif ai_ok %}<form method="post" action="{{ url_for('open_long_read') }}" class="lr-open"><input type="hidden" name="url" value="{{ it.url }}">
+    <button class="ghost tiny" title="{{ 'Read it in full through smry, then' if smry_on else '' }} Claude summarises it, keeps the data it relies on, and cross-checks it">Read &amp; cross-check</button></form>{% endif %}
+</li>
+{%- endmacro %}
+
+{% set lr = b.long_read %}
+{% set lrs = b.long_reads %}
+<section class="band longread" id="long-read">
+  {% if lrs %}
+  <div class="lr-list">
+    <h3>Analysis and long reads <span class="muted small">· news, politics and the economy, last {{ lrs.days }} days</span></h3>
+    <p class="muted small">Pick one and press <b>Read &amp; cross-check</b>: {% if smry_on %}it is read in full through smry (paywalled outlets excepted), {% endif %}then Claude writes a summary, lists the data it relies on with who produced it, and checks it against other coverage, experts and official data.{% if not ai_ok %} Needs Claude: {{ ai_why }}{% endif %}</p>
+    {% if lrs.analysis is defined %}
+    <div class="lr-cols">
+      <div><h4>Analysis <span class="muted small">· explainers, columns, economic and data analysis</span></h4>
+        {% if lrs.analysis %}<ol class="lr-items">{% for it in lrs.analysis %}{{ lr_item(it) }}{% endfor %}</ol>{% else %}<p class="muted small">None found.</p>{% endif %}</div>
+      <div><h4>Long reads <span class="muted small">· narrative, investigation, essays</span></h4>
+        {% if lrs.long %}<ol class="lr-items">{% for it in lrs.long %}{{ lr_item(it) }}{% endfor %}</ol>{% else %}<p class="muted small">None found.</p>{% endif %}</div>
+    </div>
+    {% else %}{# a list stored before the two sections existed #}
+    <ol class="lr-items">{% for it in (lrs.mine or []) + (lrs.more or []) %}{{ lr_item(it) }}{% endfor %}</ol>
+    {% endif %}
+    <p class="muted small">Your long-read outlets: {% for i in lrs.lr_ids %}<a href="{{ url_for('source', sid=i) }}">{{ sources[i].name if sources.get(i) else i }}</a>{{ ', ' if not loop.last }}{% else %}none yet{% endfor %}
+      (<a href="{{ url_for('sources', show='long_reads') }}">change</a>).
+      {% if lrs.written_by %}One-sentence explainers by {{ lrs.written_by }} from each piece's standfirst; bylines marked “found by search” came from its web search.
+      {% else %}Explainers are the outlet's own standfirst{% if not ai_ok %} (Claude can write one-sentence explainers when enabled){% endif %}.{% endif %}</p>
+  </div>
+  <h3 class="lr-featured-head" id="featured">Featured today</h3>
+  {% endif %}
+  {% if lr and lr.why and lr.piece %}{% set p = lr.piece %}
+  <div class="lr-piece">
+    <div class="kicker">In-depth analysis · {{ p.outlet }}{% if p.published %} · {{ p.published|ago }}{% endif %}</div>
+    <h2 class="lr-title"><a href="{{ p.url }}" target="_blank" rel="noreferrer">{{ p.title }}</a></h2>
+    {% if p.image %}<img class="lr-img" src="{{ p.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
+    {% if p.summary %}<p class="dek">{{ p.summary }}</p>{% endif %}
+    <div>{% if p.source_id and sources.get(p.source_id) %}{{ source_badge(sources[p.source_id]) }}{% endif %}
+      <a href="{{ p.url }}" target="_blank" rel="noreferrer">Read it at {{ p.outlet }} ↗</a></div>
+    <p class="muted small why">Why this piece: it relates to {{ lr.why.related_n }} of today's stories (covered by {{ lr.why.heat }} outlets in total),
+      shows signs of analysis (score {{ lr.why.analysis }}), comes from an outlet rated {{ '%.2f'|format(lr.why.reliability) }} for reliability, and is {{ lr.why.age_days }} days old.
+      {% if lr.runners_up %}Other candidates: {% for r in lr.runners_up %}<a href="{{ r.url }}" target="_blank" rel="noreferrer">{{ r.title|truncate(60) }}</a> ({{ r.outlet }}){{ '; ' if not loop.last }}{% endfor %}.{% endif %}</p>
+  </div>
+
+  {% if lr.written and lr.written.blocks %}
+    <div class="ai-box"><h3>Cross-referenced reading guide</h3>{{ ai_block(lr.written) }}</div>
+  {% elif lr.written and lr.written.error %}<p class="notice">Claude could not write the reading guide: {{ lr.written.error }}</p>
+  {% elif not ai_ok %}<p class="notice">A written, cross-referenced guide to this piece needs Claude: {{ ai_why }} Below are the cross-references gathered automatically.</p>{% endif %}
+
+  {% set rr = lr.research or {} %}
+  {{ wiki_block(rr.wiki) }}
+  <div class="two lr-grid">
+    <div>
+      <h3>How it connects to today's news</h3>
+      {% if lr.lean %}{{ lean_strip(lr.lean, "Outlets covering the related stories, by lean", note="US audience lean from " ~ ROBERTSON.name ~ ", or a cited rating you entered.") }}{% endif %}
+      <ul class="rlist">{% for c in lr.related %}<li class="ritem"><a href="{{ url_for('story', cid=c.cid) }}">{{ c.title }}</a> <span class="muted small">· {{ c.outlets|length }} outlets</span></li>{% endfor %}</ul>
+      <h3>Other coverage of the topic</h3>
+      <ul class="rlist">{% for n in (rr.news or [])[:6] %}{{ news_item(n) }}{% endfor %}</ul>
+    </div>
+    <div>
+      <h3>What experts are publishing</h3>
+      <ul class="rlist">{% for e in rr.experts or [] %}{{ expert_item(e) }}{% else %}<li class="muted">No recent pieces from the organisations in <code>experts.yaml</code>.</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% if rr.numbers %}<h3>Related numbers</h3><div class="numgrid">{% for n in rr.numbers %}{{ number_block(n) }}{% endfor %}</div>
+    <p class="muted small">World Bank indicators matching the piece's keywords{% if rr.countries %}, for {{ rr.countries|join(', ') }}{% endif %}. Matched by name: check they fit.</p>{% endif %}
+  {{ pictures(rr.pictures) }}
+  {% else %}<p class="muted">No in-depth piece related to today's news was found in the last week. More long-form outlets in your sources (or a wider window) give it more to choose from.</p>{% endif %}
+</section>
+
+
+<section class="band" id="how"><h2 class="band-title">How long reads are chosen</h2>
+<ul class="how">
+  <li><b>Analysis and long reads</b> come from the last {{ lrs.days if lrs else 21 }} days: all pieces from analysis and long-form outlets, and pieces from daily outlets' analysis sections (FT Big Read, Martin Wolf, opinion, Le Monde Décodeurs and Idées…) or with analysis words in the headline. Sources: the outlets you marked <b>Long reads</b> on the Sources page, then, as <i>suggested</i>, other analysis and long-form outlets in your feeds, a Google News search of long-form outlets and think tanks, and the aggregators you turned on. A piece is kept if it is about news, politics or the economy and not from a culture or lifestyle section. <b>Analysis</b> holds explainers, columns and economic or data analysis (pieces citing data score higher); <b>Long reads</b> holds narrative, investigative and essay-length journalism (New Yorker, ProPublica, LRB, FT Big Read, aggregators…). Ranking: your outlets, signs of analysis, outlet reliability, link to today's stories, minus a little per day of age; then each section is spread across topics (economy, geopolitics, politics, society, climate, tech) with at most two pieces per outlet.</li>
+  <li><b>The featured long read</b> is chosen from that list: the score rewards relevance to several of today's stories, signs of analysis, outlet reliability, recency and your long-read outlets. It is then cross-referenced with related coverage, experts' pieces, Wikipedia and World Bank data.</li>
+  <li><b>Read &amp; cross-check</b> sends the piece to smry for its full text (never for outlets in <code>smry.skip</code> or the built-in paywall list; for those Claude reads only the public page), gathers other coverage, experts' pieces, Wikipedia and World Bank data on its keywords, then Claude writes the summary, the data the piece relies on and the cross-check, citing every source.</li>
+</ul></section>
+{% endblock %}

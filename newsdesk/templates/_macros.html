@@ -1,0 +1,136 @@
+{# A compact card answering: who published this, who owns them, how reliable are they rated,
+   which way does their audience lean, are they independent? #}
+{% macro source_badge(s) -%}
+{%- set rel = s.scores.reliability -%}{%- set lean = s.scores.lean -%}
+<span class="badge {{ 'unvetted' if not s.vetted }} {{ 'excluded' if not s.included }}">
+  <a href="{{ url_for('source', sid=s.id) }}">{{ s.name }}</a>
+  {%- if s.independence == 'independent' %} <span class="indep" title="Independent: {{ s.ownership.independence_note or 'see the outlet page' }}">Indep.</span>{% endif %}
+  {%- if not s.vetted %} <em title="Auto-discovered; ownership not yet reviewed">unvetted</em>{% endif %}
+  {%- if s.ownership.type %} <span class="own" title="{{ s.ownership.owner }}{% if s.ownership.parent %} → {{ s.ownership.parent }}{% endif %}">{{ OWN.get(s.ownership.type, s.ownership.type) }}</span>{% endif %}
+  {%- if rel %} <span class="score r-{{ rel.band.cls }}" title="Reliability {{ '%.2f'|format(rel.pc1) }} ({{ rel.band.label }}): {{ LIN.name }}">{{ '%.2f'|format(rel.pc1) }}</span>
+  {%- else %} <span class="score r-none" title="Not rated by {{ LIN.name }}">n/r</span>{% endif %}
+  {%- if s.lean_manual.rating %} <span class="leanword" title="{{ s.lean_manual.rater }}{% if s.lean_manual.status != 'confirmed' %} (needs review){% endif %}">{{ s.lean_manual.rating }}</span>
+  {%- elif lean %} {{ lean_meter(lean.score, lean.band.label ~ ' audience (' ~ '%+.2f'|format(lean.score) ~ '), ' ~ ROBERTSON.name) }}{% endif %}
+</span>
+{%- endmacro %}
+
+{# A small left-right track with a dot. score is -1 (left) .. +1 (right). #}
+{% macro lean_meter(score, title, wide=false) -%}
+<span class="lean {{ 'wide' if wide }}" title="{{ title }}" role="img" aria-label="{{ title }}"><span class="dot" style="left:{{ ((score + 1) * 50)|round(1) }}%"></span></span>
+{%- endmacro %}
+
+{# Full ratings panel for an outlet page. #}
+{% macro ratings_block(s) -%}
+{%- set rel = s.scores.reliability -%}{%- set lean = s.scores.lean -%}
+<div class="ratings">
+  <div class="rcard">
+    <div class="rlabel">Reliability</div>
+    {% if rel %}
+      <div class="big r-{{ rel.band.cls }}">{{ '%.2f'|format(rel.pc1) }} <span>{{ rel.band.label }}</span></div>
+      <div class="meter"><span style="width:{{ (rel.pc1 * 100)|round(1) }}%" class="r-{{ rel.band.cls }}"></span></div>
+      <p class="muted">{{ LIN.what }}{% if rel.domain not in s.domains %} Matched on <code>{{ rel.domain }}</code>.{% endif %}
+        {% if rel.afm_unbias is not none %}<br>Unbiasedness (how slanted, not which way): Ad Fontes {{ '%.2f'|format(rel.afm_unbias) }}, MBFC {{ '%.2f'|format(rel.mbfc_unbias) }} (1 = least biased).{% endif %}</p>
+    {% else %}<div class="big r-none">Not rated</div><p class="muted">{{ s.domains|join(', ') or 'This outlet' }} is not in the {{ LIN.name }} dataset (11,520 domains, mostly English-language).</p>{% endif %}
+    <a class="cite" href="{{ LIN.url }}" target="_blank" rel="noreferrer">{{ LIN.name }} ↗</a>
+  </div>
+  <div class="rcard">
+    <div class="rlabel">Political lean</div>
+    {% if s.lean_manual.rating %}
+      <div class="big">{{ s.lean_manual.rating }}</div>
+      <p class="muted">Rated by {% if s.lean_manual.url %}<a href="{{ s.lean_manual.url }}" target="_blank" rel="noreferrer">{{ s.lean_manual.rater }}</a>{% else %}{{ s.lean_manual.rater or 'unknown rater' }}{% endif %}
+        {% if s.lean_manual.status != 'confirmed' %}<span class="warn">· needs review</span>{% endif %}{% if s.lean_manual.notes %}<br>{{ s.lean_manual.notes }}{% endif %}</p>
+    {% endif %}
+    {% if lean %}
+      <div class="{{ 'big' if not s.lean_manual.rating else 'sub' }}">{{ lean.band.label }} US audience <span class="num">({{ '%+.2f'|format(lean.score) }})</span></div>
+      {{ lean_meter(lean.score, lean.band.label ~ ' audience', wide=true) }}
+      <div class="lean-scale"><span>Shared by Democrats</span><span>Republicans</span></div>
+      <p class="muted">{{ ROBERTSON.what }} Based on ~{{ '{:,}'.format(lean.accounts) }} accounts.
+        {% if lean.allsides is not none %}AllSides (2018): {{ lean.allsides_band.label }} ({{ '%+.1f'|format(lean.allsides) }}).{% endif %}
+        {% if s.country and s.country != 'US' %}<b>Non-US outlet:</b> this reflects US sharing, not its place in {{ s.country }} politics.{% endif %}</p>
+      <a class="cite" href="{{ ROBERTSON.url }}" target="_blank" rel="noreferrer">{{ ROBERTSON.name }} ↗</a>
+    {% elif not s.lean_manual.rating %}<div class="big r-none">No data</div>
+      <p class="muted">Not in the {{ ROBERTSON.name }} dataset. Add a cited rating in the outlet's edit form.</p>{% endif %}
+  </div>
+  <div class="rcard">
+    <div class="rlabel">Independence</div>
+    {% if s.independence %}
+      <div class="big i-{{ s.independence }}">{{ INDEP.get(s.independence, s.independence) }}</div>
+      <p class="muted">{{ s.ownership.independence_note or '' }}</p>
+    {% else %}<div class="big r-none">Not assessed</div>{% endif %}
+    <p class="muted small">Independent here means not controlled by a government, a listed or conglomerate company, or a single wealthy owner or family: typically reader-funded, nonprofit, cooperative, trust- or journalist-owned.</p>
+  </div>
+  <div class="rcard">
+    <div class="rlabel">In your news</div>
+    <div class="big {{ 'i-independent' if s.included else 'i-not' }}">{{ 'Included' if s.included else 'Left out' }}</div>
+    <p class="muted">{{ s.inclusion_reason|capitalize }}.</p>
+    {{ inclusion_buttons(s) }}
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro inclusion_buttons(s) -%}
+<form method="post" action="{{ url_for('set_inclusion', sid=s.id) }}" class="seg">
+  {% for v, label in [('include', 'Include'), ('auto', 'Auto'), ('exclude', 'Exclude')] %}
+  <button name="inclusion" value="{{ v }}" class="{{ 'on' if s.inclusion == v }}" title="{{ {'include': 'Always show this outlet', 'auto': 'Your sources: shown. Found by searches: shown if reliability meets your minimum', 'exclude': 'Never show or fetch this outlet'}[v] }}">{{ label }}</button>
+  {% endfor %}
+</form>
+{%- endmacro %}
+
+{% macro long_read_button(s, lr_ids) -%}
+{% set on = s.id in lr_ids %}
+<form method="post" action="{{ url_for('set_long_read', sid=s.id) }}" class="lr-toggle">
+  <input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+  <button class="{{ 'on' if on else 'ghost' }}" title="{{ 'Its analysis and long-form pieces are in the briefing\'s long-read list. Click to remove.' if on else 'Add its analysis and long-form pieces to the briefing\'s long-read list' }}">{{ '✓ Long reads' if on else '+ Long reads' }}</button>
+</form>
+{%- endmacro %}
+
+{% macro ownership_block(s) -%}
+<dl class="facts">
+  <dt>Owner</dt><dd>{{ s.ownership.owner or '—' }}</dd>
+  <dt>Ultimate parent / control</dt><dd>{{ s.ownership.parent or '—' }}</dd>
+  <dt>Ownership type</dt><dd>{{ OWN.get(s.ownership.type, s.ownership.type or '—') }}</dd>
+  <dt>Funding</dt><dd>{{ s.ownership.funding or '—' }}</dd>
+  <dt>Country / region</dt><dd>{{ s.country or '—' }}{% if s.region %} · {{ s.region }}{% endif %}</dd>
+  <dt>Independence</dt><dd>{{ INDEP.get(s.independence, '— not assessed') }}{% if s.ownership.independence_note %} <span class="muted">· {{ s.ownership.independence_note }}</span>{% endif %}</dd>
+  {% if s.ownership.notes %}<dt>Notes</dt><dd>{{ s.ownership.notes }}</dd>{% endif %}
+  <dt>Ownership citations</dt>
+  <dd>{% for c in s.ownership.citations or [] %}<a href="{{ c.url }}" rel="noreferrer" target="_blank">{{ c.title or c.url }}</a>{% if c.date %} ({{ c.date }}){% endif %}{% if not loop.last %}<br>{% endif %}{% else %}<span class="warn">none — not yet sourced</span>{% endfor %}
+    {% if s.ownership.checked_on %}<br><span class="muted">checked {{ s.ownership.checked_on }}</span>{% endif %}</dd>
+</dl>
+<h3>Other ratings</h3>
+<p class="muted">Ratings you recorded in <code>sources.yaml</code>, in addition to the research scores above.</p>
+{% if s.reliability %}
+<table>
+  <tr><th>Rater</th><th>Rating</th><th>Scope / notes</th><th>Status</th></tr>
+  {% for r in s.reliability %}
+  <tr><td><a href="{{ r.url }}" target="_blank" rel="noreferrer">{{ r.rater }}</a></td>
+      <td><span class="rel rel-{{ r.rating|lower|replace(' ', '-') }}">{{ r.rating }}</span></td>
+      <td>{{ r.notes or '' }}</td>
+      <td>{% if r.status == 'confirmed' %}confirmed {{ r.checked_on or '' }}{% else %}<span class="warn">needs review</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="muted">None recorded.</p>{% endif %}
+{%- endmacro %}
+
+{# Picture for a story card. Falls back to a plain panel naming the outlet if there is no
+   image or it fails to load (publishers sometimes block hotlinking). #}
+{% macro pic(st, sources, cls='') -%}
+<a class="pic {{ cls }} {{ 'noimg' if not st.image }}" href="{{ url_for('story', cid=st.cid) }}" tabindex="-1" aria-hidden="true">
+  {%- if st.image %}<img src="{{ st.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">{% endif -%}
+  <span class="ph">{{ sources[st.outlets[0]].name }}</span>
+</a>
+{%- endmacro %}
+
+{% macro kicker(st) -%}
+<div class="kicker">{{ st.topics[0] if st.topics else 'News' }}</div>
+{%- endmacro %}
+
+{% macro byline(st, sources, limit=3) -%}
+<div class="byline">
+  <time datetime="{{ st.when }}" title="{{ st.when|short }} UTC">{{ st.when|ago }}</time>
+  <span class="dot">·</span>
+  <a href="{{ url_for('story', cid=st.cid) }}" class="outlets">{{ st.outlets|length }} outlet{{ 's' if st.outlets|length != 1 }}</a>
+</div>
+<div class="badges">{% for sid in st.outlets[:limit] %}{{ source_badge(sources[sid]) }}{% endfor %}
+  {%- if st.outlets|length > limit %}<a class="more" href="{{ url_for('story', cid=st.cid) }}">+{{ st.outlets|length - limit }} more</a>{% endif %}</div>
+{%- endmacro %}

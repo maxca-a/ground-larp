@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import source_badge with context %}
+{% from '_rmacros.html' import news_item, expert_item, number_block, wiki_block with context %}
+{% block title %}{{ d.item.title }}{% endblock %}
+{% block body %}
+{% set it = d.item %}{% set out = d.out or {} %}{% set refs = d.refs or {} %}{% set rr = d.research or {} %}
+{% if status or (not row.built and ai_ok) %}<meta http-equiv="refresh" content="8">{% endif %}
+
+{# A claim's sources: numbered refs (P, N2, E1, D1, W) or URLs from Claude's own searches. #}
+{% macro cite(srcs_) -%}
+<span class="cites">{% for r in srcs_ or [] %}{% set x = refs.get(r) %}
+  {% if x %}<a href="{{ x.url }}" target="_blank" rel="noreferrer" title="{{ x.title }}">{{ 'this piece' if r == 'P' else (x.outlet or r)|truncate(28) }}</a>
+  {%- elif r.startswith('http') %}<a href="{{ r }}" target="_blank" rel="noreferrer" title="{{ r }}">{{ r.split('/')[2]|replace('www.', '') }}</a>{% endif %}
+{% endfor %}</span>
+{%- endmacro %}
+
+<p class="small"><a href="{{ url_for('long_reads') }}">← Long reads</a></p>
+<div class="kicker">Long read · {{ it.outlet }}{% if it.published %} · {{ it.published|ago }}{% endif %}</div>
+<h1 class="lr-title"><a href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a></h1>
+<p>{% if it.author %}by <b>{{ it.author }}</b>{% if it.author_by %} <span class="muted small">(byline found by search)</span>{% endif %} · {% endif %}
+  {% if it.source_id and sources.get(it.source_id) %}{{ source_badge(sources[it.source_id]) }}{% endif %}
+  <a href="{{ it.url }}" target="_blank" rel="noreferrer">Read it at {{ it.outlet }} ↗</a></p>
+{% if it.explainer %}<p class="dek">{{ it.explainer }}</p>{% endif %}
+
+{% if status == 'reading' %}<p class="ok-box"><span class="spinner inline"></span> Reading the piece in full through smry…</p>
+{% elif status == 'searching' %}<p class="ok-box"><span class="spinner inline"></span> Gathering other coverage, experts, Wikipedia and official data…</p>
+{% elif status == 'writing' %}<p class="ok-box"><span class="spinner inline"></span> Claude is summarising and cross-checking it, with a few searches of its own (a few minutes). This page refreshes by itself.</p>
+{% elif not row.built and not ai_ok %}<p class="notice">Reading and cross-checking needs Claude: {{ ai_why }}</p>{% endif %}
+
+{% if row.built %}
+  <p class="muted small">{% if d.full_text %}Read in full through smry ({{ d.words }} words).{% else %}<b>Not read in full.</b> {{ d.read_note }}{% endif %}</p>
+  {% if out.error %}<p class="notice">Claude could not write it: {{ out.error }}</p>
+  {% elif out.sections %}{% set S = out.sections %}
+  <section class="ai-box story-brief">
+    <h2>Summary</h2>
+    {% for p in S.summary %}<p class="brief-p">{{ p.text }} {{ cite(p.sources) }}</p>{% endfor %}
+
+    {% if S.data %}<h3>The data it relies on</h3>
+    <table class="lr-data"><tr><th>Figure</th><th>What it measures</th><th>Produced by</th><th>How</th><th></th></tr>
+      {% for x in S.data %}<tr><td><b>{{ x.figure }}</b></td><td>{{ x.what }}</td><td>{{ x.producer }}</td><td class="small">{{ x.method }}</td><td>{{ cite(x.sources) }}</td></tr>{% endfor %}
+    </table>{% endif %}
+
+    <h3>Cross-check</h3>
+    <div class="xcheck">
+      {% for key, label, cls in [('agree', 'Confirmed by other sources', 'ok'), ('differ', 'Where others differ', 'warn'), ('only_here', 'Only in this piece', 'single'), ('unknown', 'Uncertain / what to watch', 'unk')] %}
+      {% if S[key] %}<div class="xblock x-{{ cls }}"><h4>{{ label }}</h4><ul>{% for p in S[key] %}<li>{{ p.text }} {{ cite(p.sources) }}</li>{% endfor %}</ul></div>{% endif %}
+      {% endfor %}
+    </div>
+    {% if S.context %}<h3>Who the other sources are</h3><ul>{% for p in S.context %}<li>{{ p.text }} {{ cite(p.sources) }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" action="{{ url_for('long_read_redo', rid=rid) }}" class="redo">
+      <span class="muted small">Written by {{ out.model }} {{ row.built|ago }} from {{ 'the full text' if d.full_text else 'the public part of the piece' }} and the sources below, plus its own searches, in its own words. Check what matters to you at the source.</span>
+      <button class="ghost tiny">Redo</button></form>
+  </section>
+  {% endif %}
+
+  {{ wiki_block(rr.wiki) }}
+  {% if rr.numbers %}<h3>Related official numbers</h3><div class="numgrid">{% for n in rr.numbers %}{{ number_block(n) }}{% endfor %}</div>
+    <p class="muted small">World Bank indicators matching the piece's keywords ({{ d.query }}){% if rr.countries %}, for {{ rr.countries|join(', ') }}{% endif %}. Matched by name: check they fit.</p>{% endif %}
+  <div class="two lr-grid">
+    <div><h3>Other coverage of the topic</h3>
+      <ul class="rlist">{% for n in (rr.news or [])[:12] %}{{ news_item(n) }}{% else %}<li class="muted">None found.</li>{% endfor %}</ul></div>
+    <div><h3>What experts are publishing</h3>
+      <ul class="rlist">{% for e in rr.experts or [] %}{{ expert_item(e) }}{% else %}<li class="muted">No recent pieces from the organisations in <code>experts.yaml</code>.</li>{% endfor %}</ul></div>
+  </div>
+{% endif %}
+{% endblock %}

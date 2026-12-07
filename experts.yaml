@@ -1,0 +1,60 @@
+# Organisations whose experts Ground Larp quotes in searches and long reads.
+# Each search looks for recent pieces published on these domains.
+#
+#   type:    think tank | university network | international organisation | research institute | public body
+#   lean:    only as described by a source you can point to; status needs_review until checked
+#   funding: one line on who pays, because funding shapes what an organisation studies
+#
+# Seeded 2026-12-05 from each organisation's Wikipedia article and assistant knowledge. Check before relying on it.
+
+# --- United States
+- {name: Brookings Institution, domains: [brookings.edu], country: US, type: think tank, funding: "Endowment, foundations, corporations, governments", lean: {rating: "Centrist / centre-left", rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Brookings_Institution", status: needs_review}}
+- {name: Council on Foreign Relations, domains: [cfr.org], country: US, type: think tank, funding: "Members, corporations, foundations", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.cfr.org/about", status: needs_review}}
+- {name: CSIS, domains: [csis.org], country: US, type: think tank, funding: "Corporations, governments, foundations", lean: {rating: "Bipartisan / centrist", rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Center_for_Strategic_and_International_Studies", status: needs_review}}
+- {name: RAND Corporation, domains: [rand.org], country: US, type: research institute, funding: "Mostly US government contracts", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.rand.org/about.html", status: needs_review}}
+- {name: Peterson Institute for International Economics, domains: [piie.com], country: US, type: think tank, funding: "Foundations, corporations, individuals", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.piie.com/about", status: needs_review}}
+- {name: American Enterprise Institute, domains: [aei.org], country: US, type: think tank, funding: "Foundations, individuals, corporations", lean: {rating: Conservative, rater: Wikipedia, url: "https://en.wikipedia.org/wiki/American_Enterprise_Institute", status: needs_review}}
+- {name: Heritage Foundation, domains: [heritage.org], country: US, type: think tank, funding: "Individual donors, foundations", lean: {rating: Conservative, rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Heritage_Foundation", status: needs_review}}
+- {name: Cato Institute, domains: [cato.org], country: US, type: think tank, funding: "Individual donors, foundations", lean: {rating: Libertarian, rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Cato_Institute", status: needs_review}}
+- {name: Center for American Progress, domains: [americanprogress.org], country: US, type: think tank, funding: "Foundations, individuals, corporations", lean: {rating: Progressive, rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Center_for_American_Progress", status: needs_review}}
+- {name: Pew Research Center, domains: [pewresearch.org], country: US, type: research institute, funding: "Pew Charitable Trusts", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.pewresearch.org/about/", status: needs_review}}
+- {name: Carnegie Endowment for International Peace, domains: [carnegieendowment.org], country: US, type: think tank, funding: "Endowment, foundations, governments", lean: {rating: Nonpartisan, rater: Self-description, url: "https://carnegieendowment.org/about", status: needs_review}}
+
+# --- United Kingdom
+- {name: Chatham House, domains: [chathamhouse.org], country: GB, type: think tank, funding: "Members, governments, foundations, corporations", lean: {rating: Independent / nonpartisan, rater: Self-description, url: "https://www.chathamhouse.org/about-us", status: needs_review}}
+- {name: Institute for Fiscal Studies, domains: [ifs.org.uk], country: GB, type: research institute, funding: "Research councils, foundations", lean: {rating: Nonpartisan, rater: Self-description, url: "https://ifs.org.uk/about", status: needs_review}}
+- {name: RUSI, domains: [rusi.org], country: GB, type: think tank, funding: "Members, governments, corporations", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.rusi.org/about-us", status: needs_review}}
+- {name: IISS, domains: [iiss.org], country: GB, type: think tank, funding: "Governments, corporations, foundations", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.iiss.org/about-us/", status: needs_review}}
+
+# --- France
+- {name: IFRI, domains: [ifri.org], country: FR, type: think tank, funding: "Public subsidy, corporate members", lean: {rating: Independent / nonpartisan, rater: Self-description, url: "https://www.ifri.org/en/about", status: needs_review}}
+- {name: IRIS, domains: [iris-france.org], country: FR, type: think tank, funding: "Contracts, training, public and private partners", lean: {rating: Independent, rater: Self-description, url: "https://www.iris-france.org/", status: needs_review}}
+- {name: Institut Montaigne, domains: [institutmontaigne.org], country: FR, type: think tank, funding: "Corporate members", lean: {rating: "Liberal / centre-right", rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Institut_Montaigne", status: needs_review}}
+- {name: Fondation Jean-Jaurès, domains: [jean-jaures.org], country: FR, type: think tank, funding: "Public funding as a political foundation, donors", lean: {rating: Centre-left (social democratic), rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Fondation_Jean-Jaur%C3%A8s", status: needs_review}}
+- {name: Terra Nova, domains: [tnova.fr], country: FR, type: think tank, funding: "Corporate sponsors, donors", lean: {rating: Centre-left, rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Terra_Nova_(think_tank)", status: needs_review}}
+- {name: Fondapol, domains: [fondapol.org], country: FR, type: think tank, funding: "Public funding, donors", lean: {rating: "Liberal / centre-right", rater: Wikipedia, url: "https://en.wikipedia.org/wiki/Fondation_pour_l%27innovation_politique", status: needs_review}}
+- {name: OFCE (Sciences Po), domains: [ofce.sciences-po.fr], country: FR, type: research institute, funding: "Public funding via Sciences Po", lean: {rating: Academic, rater: Self-description, url: "https://www.ofce.sciences-po.fr/", status: needs_review}}
+
+# --- Europe
+- {name: Bruegel, domains: [bruegel.org], country: BE, type: think tank, funding: "EU member states, corporations, foundations", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.bruegel.org/about", status: needs_review}}
+- {name: European Council on Foreign Relations, domains: [ecfr.eu], country: EU, type: think tank, funding: "Foundations, governments, corporations", lean: {rating: Pro-European, rater: Self-description, url: "https://ecfr.eu/about/", status: needs_review}}
+- {name: CEPS, domains: [ceps.eu], country: BE, type: think tank, funding: "Corporate members, research grants", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.ceps.eu/about-ceps/", status: needs_review}}
+- {name: Kiel Institute, domains: [ifw-kiel.de], country: DE, type: research institute, funding: "German federal and state governments", lean: {rating: Academic, rater: Self-description, url: "https://www.ifw-kiel.de/", status: needs_review}}
+- {name: SWP (German Institute for International and Security Affairs), domains: [swp-berlin.org], country: DE, type: think tank, funding: "German federal government", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.swp-berlin.org/en/about-swp", status: needs_review}}
+- {name: CEPR / VoxEU, domains: [cepr.org], country: GB, type: university network, funding: "Research grants, members", lean: {rating: Academic, rater: Self-description, url: "https://cepr.org/about", status: needs_review}}
+
+# --- Asia and Oceania
+- {name: Observer Research Foundation, domains: [orfonline.org], country: IN, type: think tank, funding: "Founded with Reliance Industries funding; corporate and government partners", lean: {rating: Not rated, rater: "—", status: needs_review}}
+- {name: Carnegie India, domains: [carnegieindia.org], country: IN, type: think tank, funding: "Part of Carnegie Endowment", lean: {rating: Nonpartisan, rater: Self-description, url: "https://carnegieindia.org/about", status: needs_review}}
+- {name: Lowy Institute, domains: [lowyinstitute.org], country: AU, type: think tank, funding: "Endowment, donors, government grants", lean: {rating: Nonpartisan, rater: Self-description, url: "https://www.lowyinstitute.org/about", status: needs_review}}
+- {name: ISEAS–Yusof Ishak Institute, domains: [iseas.edu.sg, fulcrum.sg], country: SG, type: research institute, funding: "Singapore government", lean: {rating: Not rated, rater: "—", status: needs_review}}
+- {name: East Asia Forum (ANU), domains: [eastasiaforum.org], country: AU, type: university network, funding: "Australian National University", lean: {rating: Academic, rater: Self-description, url: "https://eastasiaforum.org/about/", status: needs_review}}
+
+# --- International organisations and academic outlets
+- {name: IMF, domains: [imf.org], country: International, type: international organisation, funding: "Member countries", lean: {rating: Not rated, rater: "—", status: needs_review}}
+- {name: World Bank, domains: [worldbank.org], country: International, type: international organisation, funding: "Member countries", lean: {rating: Not rated, rater: "—", status: needs_review}}
+- {name: OECD, domains: [oecd.org], country: International, type: international organisation, funding: "Member countries", lean: {rating: Not rated, rater: "—", status: needs_review}}
+- {name: UN News, domains: [news.un.org], country: International, type: international organisation, funding: "UN member states", lean: {rating: Not rated, rater: "—", status: needs_review}}
+- {name: WHO, domains: [who.int], country: International, type: international organisation, funding: "Member states, voluntary donors", lean: {rating: Not rated, rater: "—", status: needs_review}}
+- {name: The Conversation (academics), domains: [theconversation.com], country: International, type: university network, funding: "Universities, foundations", lean: {rating: Varies by author (academics), rater: Self-description, url: "https://theconversation.com/global/who-we-are", status: needs_review}}
+- {name: Our World in Data, domains: [ourworldindata.org], country: GB, type: research institute, funding: "Grants and donations; Oxford University partnership", lean: {rating: Nonpartisan, rater: Self-description, url: "https://ourworldindata.org/about", status: needs_review}}

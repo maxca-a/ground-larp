@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Data{% endblock %}
+{% block body %}
+<h1>Data series</h1>
+<p class="muted">Official statistics listed in <code>datasets.yaml</code>, stored with the producing agency, its methodology text and the exact API URL used.</p>
+<form method="post" action="{{ url_for('refresh_data') }}"><button>Refresh all series</button></form>
+<table><tr><th>ID</th><th>Series</th><th>Produced by</th><th>Points</th><th>Latest</th><th>Retrieved</th></tr>
+{% for d in rows %}<tr><td><a href="{{ url_for('dataset', did=d.id) }}">{{ d.id }}</a></td><td>{{ d.name or d.series }}</td><td>{{ d.source_org or '—' }}</td><td>{{ d.n }}</td><td>{{ d.latest or '—' }}</td>
+<td>{{ d.retrieved|short or 'never' }}{% if d.last_error %}<div class="warn">{{ d.last_error }}</div>{% endif %}</td></tr>{% endfor %}
+</table>
+{% endblock %}

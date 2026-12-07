@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ground Larp
+Comment=Open Ground Larp, your local news reader
+Exec="/home/max/Downloads/newsdesk/start-newsdesk.sh"
+Icon=/home/max/Downloads/newsdesk/newsdesk/static/logo.png
+Terminal=false
+Categories=Network;News;
+StartupNotify=false

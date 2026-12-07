@@ -1,0 +1,46 @@
+{% extends 'base.html' %}{% from '_macros.html' import ownership_block with context %}
+{% block title %}{{ a.title }}
+<script>
+// Reload the summary panel until it is ready.
+(function poll() {
+  var box = document.getElementById('brief');
+  if (!box || box.dataset.state === 'done') return;
+  setTimeout(function () {
+    fetch(box.dataset.src).then(function (r) { return r.text(); }).then(function (html) {
+      box.outerHTML = html; poll();
+    }).catch(function () { setTimeout(poll, 8000); });
+  }, 4000);
+})();
+</script>
+{% endblock %}
+{% block body %}
+<div class="kicker">{{ src.name }}</div>
+<h1 class="headline">{{ a.title }}</h1>
+{% if a.image %}<figure class="hero-pic"><img src="{{ a.image }}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">
+  <figcaption>Picture via {{ src.name }}</figcaption></figure>{% endif %}
+<p><a href="{{ a.url }}" target="_blank" rel="noreferrer">Read at {{ src.name }} ↗</a>
+  · published {{ a.published|short or 'unknown' }} · fetched {{ a.fetched|short }}
+  {% if a.cluster_id %}· <a href="{{ url_for('story', cid=a.cluster_id) }}">other coverage of this story</a>{% endif %}</p>
+{% if a.summary %}<blockquote>{{ a.summary }}</blockquote>{% endif %}
+{% if sb %}{% include '_story_brief.html' %}{% endif %}
+<p class="muted">Provenance: found via feed <code>{{ a.via_feed }}</code>{% if a.author %} · author: {{ a.author }}{% endif %}</p>
+
+<section>
+  <h2>About the source: {{ src.name }}</h2>
+  {% if not src.vetted %}<p class="warn">Auto-discovered outlet. Its ownership and reliability have not been reviewed: see <a href="{{ url_for('source', sid=src.id) }}">how to vet it</a>.</p>{% endif %}
+  {{ ownership_block(src) }}
+</section>
+
+<script>
+// Reload the summary panel until it is ready.
+(function poll() {
+  var box = document.getElementById('brief');
+  if (!box || box.dataset.state === 'done') return;
+  setTimeout(function () {
+    fetch(box.dataset.src).then(function (r) { return r.text(); }).then(function (html) {
+      box.outerHTML = html; poll();
+    }).catch(function () { setTimeout(poll, 8000); });
+  }, 4000);
+})();
+</script>
+{% endblock %}

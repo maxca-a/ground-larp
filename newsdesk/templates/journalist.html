@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% from '_jmacros.html' import person_head, talk_chips, post_item, links with context %}
+{% block title %}{{ j.p.name }}{% endblock %}
+{% block body %}
+<div class="kicker">Journalist</div>
+<div class="title-row"><h1>{{ j.p.name }}</h1><a class="btn" href="{{ url_for('edit_journalist', jid=j.p.id) }}">Edit</a></div>
+<div class="person big-person">{{ person_head(j) }}{{ links(j.p) }}
+  {% if j.p.notes %}<p>{{ j.p.notes }}</p>{% endif %}</div>
+<section class="band"><h2 class="band-title">Talking about</h2>
+  {{ talk_chips(j) or '' }}{% if not (j.talk.tabs or j.talk.words or j.talk.hashtags) %}<p class="muted">Not enough posts yet.</p>{% endif %}
+</section>
+{% if j.substack %}<section class="band"><h2 class="band-title">Substack</h2>
+  <ul class="posts">{% for x in j.substack %}<li class="post"><a href="{{ x.url }}" target="_blank" rel="noreferrer"><b>{{ x.text }}</b></a> <span class="muted small">{{ x.published|ago }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+<div class="two">
+<section class="band"><h2 class="band-title">Recent posts</h2>
+  {% if j.feed_status == 'error' %}<p class="warn small">Last check failed: {{ j.feed_error }}</p>{% endif %}
+  <ul class="posts">{% for x in j.posts %}{{ post_item(x) }}{% else %}<li class="muted">No posts collected{% if j.feed_checked %} (checked {{ j.feed_checked|ago }}){% endif %}.</li>{% endfor %}</ul>
+</section>
+<section class="band"><h2 class="band-title">Articles in your feeds</h2>
+  <p class="muted small">Matched by byline. Many feeds publish no author, so this list is incomplete.</p>
+  <ul class="posts">{% for a in j.articles %}<li class="post"><a href="{{ url_for('article', aid=a.id) }}">{{ a.title }}</a> <span class="muted small">{{ (a.published or a.fetched)|ago }}</span></li>
+  {% else %}<li class="muted">None found.</li>{% endfor %}</ul>
+</section>
+</div>
+{% endblock %}
