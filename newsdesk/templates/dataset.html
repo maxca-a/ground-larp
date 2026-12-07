@@ -11,6 +11,7 @@
   <dt>Exact API request</dt><dd><code>{{ d.api_url or '—' }}</code></dd>
   <dt>Retrieved</dt><dd>{{ d.retrieved|short or 'never' }} UTC{% if d.last_error %} · <span class="warn">{{ d.last_error }}</span>{% endif %}</dd>
 </dl>
+{{ chart }}
 <p class="muted">Suggested citation: {{ d.source_org or d.provider }}, “{{ d.name or d.series }}”, via {{ d.provider }} API ({{ d.docs_url }}), retrieved {{ (d.retrieved or '')[:10] }}.</p>
 <table class="narrow"><tr><th>Date</th><th>Value</th></tr>
 {% for o in obs %}<tr><td>{{ o.date }}</td><td class="num">{{ '%.2f'|format(o.value) if o.value is not none else '—' }}</td></tr>{% endfor %}

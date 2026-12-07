@@ -28,17 +28,30 @@ def _fmt(v):
     return f"{v:.1f}"
 
 
+def _tick(v, step):
+    """Axis label with as many decimals as the step needs (1.05, not 1.0)."""
+    if abs(v) >= 1e4:
+        return _fmt(v)
+    dec = len(f"{step:.4f}".rstrip("0").split(".")[1])
+    return f"{v:.{dec}f}"
+
+
+def _fmtv(v):
+    """A value for a tooltip or table: more precision than an axis tick."""
+    if v is None:
+        return "—"
+    return _fmt(v) if abs(v) >= 100 else f"{v:.2f}".rstrip("0").rstrip(".") if v != int(v) else f"{v:.0f}"
+
+
 def _nice_range(lo, hi):
+    """Axis bounds and a round step giving about four to six gridlines."""
+    import math
     if lo == hi:
         lo, hi = lo - 1, hi + 1
     lo = min(lo, 0) if lo >= 0 and lo < (hi - lo) * 0.6 else lo   # start at zero when it's close
-    span = hi - lo
-    step = 10 ** (len(str(int(span))) - 1) if span >= 1 else 0.1
-    for m in (1, 2, 2.5, 5, 10):
-        if span / (step * m) <= 5:
-            step *= m
-            break
-    import math
+    raw = (hi - lo) / 5
+    mag = 10 ** math.floor(math.log10(raw))
+    step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
     return math.floor(lo / step) * step, math.ceil(hi / step) * step, step
 
 
@@ -48,10 +61,11 @@ def _table(headers, rows):
     return f'<details class="chart-table"><summary>Table view</summary><table><tr>{head}</tr>{body}</table></details>'
 
 
-def line_chart(series, title, units="", note=""):
+def line_chart(series, title, units="", note="", max_series=4, zero=False, show_title=True, legend=True):
     """series: [{'name': str, 'points': [(label, value), ...]}] with labels in time order.
-    One axis only; up to 4 series (more should be split into separate charts)."""
-    series = [s for s in series if s["points"]][:4]
+    One axis only; up to `max_series` series (at most 6 colours). zero: draw the 0 line darker
+    when the values cross it. Long series get no visible dots, only hover targets."""
+    series = [s for s in series if s["points"]][:min(max_series, 6)]
     if not series:
         return Markup("")
     labels = sorted({p[0] for s in series for p in s["points"]})
@@ -69,32 +83,47 @@ def line_chart(series, title, units="", note=""):
     t = lo
     while t <= hi + 1e-9:
         out.append(f'<line x1="{PAD_L}" x2="{W-PAD_R}" y1="{y(t):.1f}" y2="{y(t):.1f}" class="grid"/>'
-                   f'<text x="{PAD_L-6}" y="{y(t)+4:.1f}" class="tick" text-anchor="end">{_fmt(t)}</text>')
+                   f'<text x="{PAD_L-6}" y="{y(t)+4:.1f}" class="tick" text-anchor="end">{_tick(t, step)}</text>')
         t += step
+    if zero and lo < 0 < hi:
+        out.append(f'<line x1="{PAD_L}" x2="{W-PAD_R}" y1="{y(0):.1f}" y2="{y(0):.1f}" class="zero"/>')
     every = max(1, len(labels) // 6)
+    last_i = len(labels) - 1
     for i, lab in enumerate(labels):
-        if i % every == 0 or i == len(labels) - 1:
+        if (i % every == 0 and last_i - i >= every * 0.7) or i == last_i:   # the last tick never collides
             out.append(f'<text x="{x(lab):.1f}" y="{H-12}" class="tick" text-anchor="middle">{escape(str(lab))}</text>')
+    ends = []
     for i, s in enumerate(series):
         pts = [(x(lab), y(v), lab, v) for lab, v in s["points"] if v is not None]
         d = " ".join(f"{'M' if j == 0 else 'L'}{px:.1f},{py:.1f}" for j, (px, py, _, _) in enumerate(pts))
         cls = f"s{i+1}"
         out.append(f'<path d="{d}" class="line {cls}"/>')
+        dense = len(pts) > 60
         for px, py, lab, v in pts:
-            out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="9" class="hit"><title>{escape(s["name"])} · {escape(str(lab))}: {_fmt(v)} {escape(units)}</title></circle>'
-                       f'<circle cx="{px:.1f}" cy="{py:.1f}" r="2.5" class="dot {cls}"/>')
-        if len(series) > 1 and pts:   # direct label at the line's end
+            out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{4 if dense else 9}" class="hit"><title>{escape(s["name"])} · {escape(str(lab))}: {_fmtv(v)} {escape(units)}</title></circle>'
+                       + ("" if dense else f'<circle cx="{px:.1f}" cy="{py:.1f}" r="2.5" class="dot {cls}"/>'))
+        if dense and pts:      # mark the latest value
             px, py, _, _ = pts[-1]
-            out.append(f'<text x="{min(px, W-PAD_R-4):.1f}" y="{py-8:.1f}" class="dlabel" text-anchor="end">{escape(s["name"][:28])}</text>')
+            out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3" class="dot {cls}"/>')
+        if len(series) > 1 and pts:   # direct label at the line's end (placed below, apart)
+            px, py, _, _ = pts[-1]
+            ends.append([py - 8, min(px, W - PAD_R - 4), s.get("label") or s["name"][:28]])
+    ends.sort()
+    for k in range(1, len(ends)):         # keep end labels at least 12px apart
+        ends[k][0] = max(ends[k][0], ends[k - 1][0] + 12)
+    shift = max(0, ends[-1][0] - (H - PAD_B - 2)) if ends else 0
+    for ly, lx, text in ends:
+        out.append(f'<text x="{lx:.1f}" y="{ly - shift:.1f}" class="dlabel" text-anchor="end">{escape(text)}</text>')
     out.append("</svg>")
-    legend = ""
-    if len(series) > 1:
-        legend = '<div class="legend">' + "".join(
+    legend_html = ""
+    if legend and len(series) > 1:
+        legend_html = '<div class="legend">' + "".join(
             f'<span><i class="sw s{i+1}"></i>{escape(s["name"])}</span>' for i, s in enumerate(series)) + "</div>"
-    rows = [[lab] + [next((_fmt(v) for l2, v in s["points"] if l2 == lab), "—") for s in series] for lab in labels]
+    rows = [[lab] + [next((_fmtv(v) for l2, v in s["points"] if l2 == lab), "—") for s in series] for lab in labels]
     table = _table(["", *[s["name"] for s in series]], rows)
-    cap = f'<figcaption><b>{escape(title)}</b>{" · " + escape(units) if units else ""}{"<br>" + escape(note) if note else ""}</figcaption>'
-    return Markup(f'<figure class="chartfig">{cap}{legend}{"".join(out)}{table}</figure>')
+    head = f'<b>{escape(title)}</b>' + (" · " if units else "") if show_title else ""
+    cap = f'<figcaption>{head}{escape(units) if units else ""}{"<br>" + escape(note) if note else ""}</figcaption>'
+    return Markup(f'<figure class="chartfig">{cap}{legend_html}{"".join(out)}{table}</figure>')
 
 
 def bar_chart(items, title, units="", note="", max_items=10):

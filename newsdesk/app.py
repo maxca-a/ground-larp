@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Flask, abort, g, redirect, render_template, request, url_for
 
-from . import ai, briefing as bf, smry, xcheck, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
+from . import ai, briefing as bf, dashboard, smry, xcheck, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
 from .db import connect, loads, now
 
 OWNERSHIP_LABELS = {
@@ -75,9 +75,30 @@ def create_app(base_dir, server_mode=False):
         finally:
             state["fetching"] = False
 
+    data_state = {"refreshing": False}
+
+    def run_data_refresh(everything=False):
+        """Data page series: those past their max age (or all), in a background thread."""
+        if data_state["refreshing"]:
+            return
+        data_state["refreshing"] = True
+        try:
+            conn = connect(cfg["database"])
+            registry.sync_datasets(conn, base_dir)
+            if everything:
+                data.refresh_datasets(conn, cfg, log=lambda *_: None)
+            else:
+                data.refresh_due(conn, cfg)
+            conn.close()
+        except Exception as exc:          # never let a data API stop the scheduler
+            print(f"data refresh failed: {exc}", flush=True)
+        finally:
+            data_state["refreshing"] = False
+
     def scheduler():
         while True:
             run_fetch()
+            run_data_refresh()
             time.sleep(max(5, cfg["fetch_interval_minutes"]) * 60)
 
     app.start_scheduler = lambda: threading.Thread(target=scheduler, daemon=True).start()
@@ -356,10 +377,16 @@ def create_app(base_dir, server_mode=False):
 
     @app.route("/data")
     def datasets():
-        rows = db().execute("""SELECT d.*, (SELECT COUNT(*) FROM observations o WHERE o.dataset_id=d.id) n,
+        conn = db()
+        registry.sync_datasets(conn, base_dir)
+        rows = conn.execute("""SELECT d.*, (SELECT COUNT(*) FROM observations o WHERE o.dataset_id=d.id) n,
                                (SELECT MAX(date) FROM observations o WHERE o.dataset_id=d.id) latest
                                FROM datasets d ORDER BY d.id""").fetchall()
-        return render_template("datasets.html", rows=rows)
+        never = any(r["retrieved"] is None for r in rows)
+        if never and not data_state["refreshing"] and not app.config.get("TESTING"):
+            threading.Thread(target=run_data_refresh, daemon=True).start()
+        return render_template("datasets.html", rows=rows, sections=dashboard.build(conn, base_dir),
+                               loading=never or data_state["refreshing"])
 
     @app.route("/data/<path:did>")
     def dataset(did):
@@ -367,7 +394,12 @@ def create_app(base_dir, server_mode=False):
         d = conn.execute("SELECT * FROM datasets WHERE id=?", (did,)).fetchone() or abort(404)
         obs = conn.execute("SELECT date, value FROM observations WHERE dataset_id=? ORDER BY date DESC",
                            (did,)).fetchall()
-        return render_template("dataset.html", d=d, obs=obs)
+        pts = [(o["date"], o["value"]) for o in reversed(obs) if o["value"] is not None]
+        if len(pts) > 400:            # daily series: one point a week keeps the chart readable
+            pts = dashboard.resample(pts, "week")
+        chart = charts.line_chart([{"name": d["name"] or did, "points": pts}], d["name"] or did,
+                                  units=d["units"] or "", zero=True)
+        return render_template("dataset.html", d=d, obs=obs, chart=chart)
 
     # ---------- editing sources (writes sources.yaml) ----------
     def entry_to_form(e):
@@ -984,12 +1016,7 @@ def create_app(base_dir, server_mode=False):
 
     @app.post("/data/refresh")
     def refresh_data():
-        def job():
-            conn = connect(cfg["database"])
-            registry.sync_datasets(conn, base_dir)
-            data.refresh_datasets(conn, cfg, log=lambda *_: None)
-            conn.close()
-        threading.Thread(target=job, daemon=True).start()
+        threading.Thread(target=run_data_refresh, kwargs={"everything": True}, daemon=True).start()
         return redirect(url_for("datasets"))
 
     return app

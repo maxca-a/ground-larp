@@ -1,0 +1,445 @@
+# The Data page's built-in charts. Part of the code (deploy.sh sends it to the server);
+# your own extra series go in datasets.yaml in the project folder.
+#
+# sections -> charts -> series ids. Each series below says where it comes from (provider and
+# series, see newsdesk/data.py), and gives its producer and methodology in plain words; the
+# Data page shows that text next to every chart.
+#
+# Chart options: since (first period shown), resample (week|month: last value of each period,
+# carried forward when a series only changes on decision dates), units, note, kind (polls).
+
+sections:
+- title: France 2027 presidential election
+  intro: >
+    First round expected in April 2027. Voting intentions from every published poll, averaged.
+  charts:
+  - kind: polls
+    series: fr-2027-polls
+    since: "2026-01-01"
+    window_days: 14
+    candidates: 6
+
+- title: Prices
+  intro: How fast consumer prices are rising, on a year earlier.
+  charts:
+  - title: Inflation
+    units: "% change on a year earlier"
+    series: [us-cpi-yoy, ea-hicp, fr-hicp, de-hicp]
+    since: "2019-01"
+    note: >
+      The US CPI and the European HICP measure the same thing with different rules: the HICP leaves out
+      owner-occupied housing costs, which the CPI includes as "owners' equivalent rent".
+  - title: Core inflation (without food and energy)
+    units: "% change on a year earlier"
+    series: [us-core-cpi-yoy, ea-hicp-core]
+    since: "2019-01"
+    note: The euro-area measure also leaves out alcohol and tobacco.
+
+- title: Jobs
+  intro: Unemployment, and how many jobs the US economy adds each month.
+  charts:
+  - title: Unemployment rate
+    units: "% of the labour force"
+    series: [us-unemployment-rate, ea-unemployment, fr-unemployment, de-unemployment]
+    since: "2019-01"
+  - title: US payroll jobs, change on the previous month
+    units: thousands of jobs
+    series: [us-payrolls-change]
+    since: "2023-01"
+
+- title: Growth
+  intro: Real GDP, adjusted for inflation, season and calendar.
+  charts:
+  - title: GDP growth, on the previous quarter
+    units: "% (not annualised)"
+    series: [us-gdp-qoq, ea-gdp-qoq, fr-gdp-qoq, de-gdp-qoq]
+    since: "2022-Q1"
+    note: >
+      The US Bureau of Economic Analysis headlines an annualised rate, about four times the
+      quarterly change shown here.
+
+- title: Rates and markets
+  intro: Central-bank rates, government borrowing costs and the euro.
+  charts:
+  - title: Central-bank policy rates
+    units: "%"
+    series: [us-effr, ecb-deposit-rate]
+    since: "2022-01-01"
+    resample: week
+  - title: 10-year government bond yields
+    units: "%"
+    series: [us-10y, fr-10y, de-10y, it-10y]
+    since: "2022-01"
+    resample: month
+    note: >
+      US: end-of-month daily yield. France, Germany, Italy: monthly average (ECB convergence series).
+  - title: France–Germany 10-year spread
+    units: percentage points
+    series: [fr-de-spread]
+    since: "2022-01"
+  - title: Euro exchange rate
+    units: US dollars per euro
+    series: [eur-usd]
+    since: "2023-01-01"
+    resample: week
+
+series:
+# ---------------------------------------------------------------- polls
+- id: fr-2027-polls
+  provider: wikipolls
+  series: Opinion_polling_for_the_2027_French_presidential_election
+  lang: en
+  frequency: polls
+  window_days: 14
+  topics: [france]
+
+# ---------------------------------------------------------------- prices
+- id: us-cpi-yoy
+  short: US
+  provider: bls
+  series: CUUR0000SA0
+  transform: yoy
+  frequency: monthly
+  start: "2018"
+  name: US consumer prices (CPI-U), all items
+  units: "% change on a year earlier"
+  source_org: US Bureau of Labor Statistics (BLS)
+  methodology: >
+    Consumer Price Index for All Urban Consumers, all items, US city average, not seasonally adjusted
+    (the basis of the headline 12-month figure). BLS collects prices every month for a fixed basket of
+    goods and services in 75 urban areas, weighted by spending measured in the Consumer Expenditure
+    Surveys; CPI-U covers about 93% of the US population. Ground Larp computes the change on a year
+    earlier from the index (1982-84 = 100).
+  topics: [economy]
+
+- id: us-core-cpi-yoy
+  short: US
+  provider: bls
+  series: CUUR0000SA0L1E
+  transform: yoy
+  frequency: monthly
+  start: "2018"
+  name: US core consumer prices (CPI-U less food and energy)
+  units: "% change on a year earlier"
+  source_org: US Bureau of Labor Statistics (BLS)
+  methodology: >
+    Consumer Price Index for All Urban Consumers, all items less food and energy, US city average, not
+    seasonally adjusted. Same survey as the headline CPI; food and energy are left out because their
+    prices swing widely. Ground Larp computes the change on a year earlier from the index.
+  topics: [economy]
+
+- id: ea-hicp
+  short: Euro area
+  provider: eurostat
+  series: prc_hicp_minr
+  params: {geo: EA, unit: RCH_A, coicop18: TOTAL}
+  frequency: monthly
+  start: "2019-01"
+  name: Euro area consumer prices (HICP), all items
+  units: "% change on a year earlier"
+  source_org: Eurostat, from the national statistical institutes
+  methodology: &hicp >
+    Harmonised Index of Consumer Prices: the change in prices of the goods and services households buy,
+    compiled by each country's statistics office (INSEE in France, Destatis in Germany) to common EU rules
+    and published by Eurostat. Weights come from household final monetary consumption expenditure. The
+    annual rate compares a month with the same month a year earlier. The euro area is the members of each
+    period (21 countries from 2026). The ECB aims for 2% euro-area HICP inflation over the medium term.
+    Since 2026 Eurostat publishes it under the ECOICOP version 2 classification (dataset prc_hicp_minr).
+  topics: [economy]
+
+- id: fr-hicp
+  short: France
+  provider: eurostat
+  series: prc_hicp_minr
+  params: {geo: FR, unit: RCH_A, coicop18: TOTAL}
+  frequency: monthly
+  start: "2019-01"
+  name: France consumer prices (HICP), all items
+  units: "% change on a year earlier"
+  source_org: INSEE, published by Eurostat
+  methodology: *hicp
+  topics: [economy, france]
+
+- id: de-hicp
+  short: Germany
+  provider: eurostat
+  series: prc_hicp_minr
+  params: {geo: DE, unit: RCH_A, coicop18: TOTAL}
+  frequency: monthly
+  start: "2019-01"
+  name: Germany consumer prices (HICP), all items
+  units: "% change on a year earlier"
+  source_org: Destatis, published by Eurostat
+  methodology: *hicp
+  topics: [economy]
+
+- id: ea-hicp-core
+  short: Euro area
+  provider: eurostat
+  series: prc_hicp_minr
+  params: {geo: EA, unit: RCH_A, coicop18: TOT_X_NRG_FOOD}
+  frequency: monthly
+  start: "2019-01"
+  name: Euro area core consumer prices (HICP excluding energy, food, alcohol and tobacco)
+  units: "% change on a year earlier"
+  source_org: Eurostat, from the national statistical institutes
+  methodology: >
+    The euro-area HICP (see headline inflation) without energy, food, alcohol and tobacco: the ECB's
+    usual measure of underlying inflation.
+  topics: [economy]
+
+# ---------------------------------------------------------------- jobs
+- id: us-unemployment-rate
+  short: US
+  provider: bls
+  series: LNS14000000
+  frequency: monthly
+  start: "2019"
+  name: US unemployment rate
+  units: "% of the labour force"
+  source_org: US Bureau of Labor Statistics (BLS)
+  methodology: >
+    Share of the labour force (people 16 and over who have a job or are looking for one) that is
+    unemployed: without a job, available to work, and having actively looked for work in the past four
+    weeks. From the Current Population Survey, a monthly survey of about 60,000 households conducted by
+    the Census Bureau for BLS. Seasonally adjusted.
+  topics: [economy]
+
+- id: us-payrolls-change
+  provider: bls
+  series: CES0000000001
+  transform: diff
+  frequency: monthly
+  start: "2022"
+  name: US nonfarm payroll jobs, change on the previous month
+  units: thousands of jobs
+  source_org: US Bureau of Labor Statistics (BLS)
+  methodology: >
+    Total nonfarm payroll employment, seasonally adjusted, from the Current Employment Statistics survey
+    of about 120,000 businesses and government agencies (some 630,000 worksites). Ground Larp shows the
+    change from the previous month, in thousands. Each month's figure is revised in the two following
+    months and benchmarked once a year, so recent months often change.
+  topics: [economy]
+
+- id: ea-unemployment
+  short: Euro area
+  provider: eurostat
+  series: une_rt_m
+  params: {geo: EA21, age: TOTAL, sex: T, unit: PC_ACT, s_adj: SA}   # the evolving "EA" is not in this dataset
+  frequency: monthly
+  start: "2019-01"
+  name: Euro area unemployment rate (21 countries)
+  units: "% of the labour force"
+  source_org: Eurostat, from the national statistical institutes
+  methodology: &une >
+    Unemployed people as a share of the labour force aged 15 to 74, on the International Labour
+    Organization definition: without work, available to start within two weeks, and having actively
+    looked for work in the past four weeks. Based on the EU Labour Force Survey; for recent months the
+    survey does not cover yet, national offices fill in with registered unemployment and other monthly
+    data, so these months are revised. Seasonally adjusted.
+  topics: [economy]
+
+- id: fr-unemployment
+  short: France
+  provider: eurostat
+  series: une_rt_m
+  params: {geo: FR, age: TOTAL, sex: T, unit: PC_ACT, s_adj: SA}
+  frequency: monthly
+  start: "2019-01"
+  name: France unemployment rate
+  units: "% of the labour force"
+  source_org: INSEE, published by Eurostat
+  methodology: *une
+  topics: [economy, france]
+
+- id: de-unemployment
+  short: Germany
+  provider: eurostat
+  series: une_rt_m
+  params: {geo: DE, age: TOTAL, sex: T, unit: PC_ACT, s_adj: SA}
+  frequency: monthly
+  start: "2019-01"
+  name: Germany unemployment rate
+  units: "% of the labour force"
+  source_org: Destatis, published by Eurostat
+  methodology: *une
+  topics: [economy]
+
+# ---------------------------------------------------------------- growth
+- id: us-gdp-qoq
+  short: US
+  provider: oecd
+  series: "OECD.SDD.NAD,DSD_NAMAIN1@DF_QNA_EXPENDITURE_GROWTH_OECD,/Q..USA.S1..B1GQ......G1."
+  frequency: quarterly
+  start: "2019-Q1"
+  name: US real GDP growth
+  units: "% change on the previous quarter"
+  source_org: US Bureau of Economic Analysis, republished by the OECD
+  methodology: >
+    Gross domestic product in chain-linked volumes (adjusted for price changes), seasonally and calendar
+    adjusted; percentage change on the previous quarter, not annualised, so it compares directly with
+    the European figures. The OECD republishes the Bureau of Economic Analysis national accounts.
+  docs_url: https://data-explorer.oecd.org/vis?df[ds]=dsDisseminateFinalDMZ&df[id]=DSD_NAMAIN1%40DF_QNA_EXPENDITURE_GROWTH_OECD&df[ag]=OECD.SDD.NAD
+  topics: [economy]
+
+- id: ea-gdp-qoq
+  short: Euro area
+  provider: eurostat
+  series: namq_10_gdp
+  params: {geo: EA, unit: CLV_PCH_PRE, s_adj: SCA, na_item: B1GQ}
+  frequency: quarterly
+  start: "2019-Q1"
+  name: Euro area real GDP growth
+  units: "% change on the previous quarter"
+  source_org: Eurostat, from the national statistical institutes
+  methodology: &gdp >
+    Gross domestic product in chain-linked volumes (adjusted for price changes), seasonally and calendar
+    adjusted; percentage change on the previous quarter. Compiled by the national statistics offices
+    under the European System of Accounts (ESA 2010) and published by Eurostat. Early estimates are
+    revised as fuller data arrive.
+  topics: [economy]
+
+- id: fr-gdp-qoq
+  short: France
+  provider: eurostat
+  series: namq_10_gdp
+  params: {geo: FR, unit: CLV_PCH_PRE, s_adj: SCA, na_item: B1GQ}
+  frequency: quarterly
+  start: "2019-Q1"
+  name: France real GDP growth
+  units: "% change on the previous quarter"
+  source_org: INSEE, published by Eurostat
+  methodology: *gdp
+  topics: [economy, france]
+
+- id: de-gdp-qoq
+  short: Germany
+  provider: eurostat
+  series: namq_10_gdp
+  params: {geo: DE, unit: CLV_PCH_PRE, s_adj: SCA, na_item: B1GQ}
+  frequency: quarterly
+  start: "2019-Q1"
+  name: Germany real GDP growth
+  units: "% change on the previous quarter"
+  source_org: Destatis, published by Eurostat
+  methodology: *gdp
+  topics: [economy]
+
+# ---------------------------------------------------------------- rates and markets
+- id: us-effr
+  short: Fed funds
+  provider: nyfed
+  series: effr
+  frequency: daily
+  start: "2022-01-01"
+  name: US effective federal funds rate
+  units: "%"
+  source_org: Federal Reserve Bank of New York
+  methodology: >
+    The volume-weighted median rate of overnight federal funds transactions reported by banks in the
+    FR 2420 Report of Selected Money Market Rates, calculated and published by the New York Fed each
+    business day. The Federal Open Market Committee sets a target range for it at its eight meetings a
+    year; this rate sits inside that range.
+  topics: [economy]
+
+- id: ecb-deposit-rate
+  short: ECB deposit rate
+  provider: ecb
+  series: FM/B.U2.EUR.4F.KR.DFR.LEV
+  frequency: daily
+  start: "2019-01-01"
+  name: ECB deposit facility rate
+  step: true                 # only changes on decision dates: carried forward to today
+  units: "%"
+  source_org: European Central Bank
+  methodology: >
+    The rate banks receive on money they deposit overnight with the Eurosystem. The ECB Governing Council
+    sets it at its monetary-policy meetings, about every six weeks; since March 2024 the ECB steers its
+    policy through this rate. The series only has a value on the dates the rate changed; the chart
+    carries each rate forward until the next decision.
+  topics: [economy]
+
+- id: us-10y
+  short: US
+  provider: treasury
+  series: 10 Yr
+  frequency: daily
+  start: "2022"
+  name: US 10-year Treasury yield
+  units: "%"
+  source_org: US Department of the Treasury
+  methodology: >
+    Daily Treasury par yield curve rate at 10 years: yields on the most recently auctioned Treasury
+    securities, read from a curve the Treasury fits (with a monotone convex method) to indicative
+    bid-side market quotations that the Federal Reserve Bank of New York collects at about 3:30 pm each
+    business day.
+  topics: [economy]
+
+- id: fr-10y
+  short: France
+  provider: ecb
+  series: IRS/M.FR.L.L40.CI.0000.EUR.N.Z
+  frequency: monthly
+  start: "2019-01"
+  name: France 10-year government bond yield
+  units: "%"
+  source_org: Banque de France, published by the ECB
+  methodology: &irs >
+    Long-term interest rate for convergence purposes: the secondary-market yield of central-government
+    bonds with about ten years left to maturity, as a monthly average. Compiled by each national central
+    bank to a harmonised definition (it is one of the EU Treaty's convergence criteria) and published by
+    the ECB.
+  topics: [economy, france]
+
+- id: de-10y
+  short: Germany
+  provider: ecb
+  series: IRS/M.DE.L.L40.CI.0000.EUR.N.Z
+  frequency: monthly
+  start: "2019-01"
+  name: Germany 10-year government bond yield
+  units: "%"
+  source_org: Deutsche Bundesbank, published by the ECB
+  methodology: *irs
+  topics: [economy]
+
+- id: it-10y
+  short: Italy
+  provider: ecb
+  series: IRS/M.IT.L.L40.CI.0000.EUR.N.Z
+  frequency: monthly
+  start: "2019-01"
+  name: Italy 10-year government bond yield
+  units: "%"
+  source_org: Banca d'Italia, published by the ECB
+  methodology: *irs
+  topics: [economy]
+
+- id: fr-de-spread
+  provider: spread
+  series: fr-10y minus de-10y
+  a: fr-10y
+  b: de-10y
+  frequency: monthly
+  name: France–Germany 10-year spread
+  units: percentage points
+  source_org: Computed by Ground Larp from the ECB's long-term interest rate series
+  methodology: >
+    France's 10-year government bond yield minus Germany's (monthly averages, see the two series above).
+    A wider spread means investors want a higher return to lend to the French state than to the German
+    one; it is commonly read as a gauge of the perceived risk of French public finances and politics.
+  topics: [economy, france]
+
+- id: eur-usd
+  provider: ecb
+  series: EXR/D.USD.EUR.SP00.A
+  frequency: daily
+  start: "2022-01-01"
+  name: Euro exchange rate against the US dollar
+  units: US dollars per euro
+  source_org: European Central Bank
+  methodology: >
+    Euro foreign exchange reference rate: US dollars per euro. Published by the ECB each working day at
+    about 16:00 CET, based on a daily concertation between central banks across Europe at 14:10 CET.
+    Reference rates are for information only, not for transactions.
+  topics: [economy]

@@ -1,11 +1,102 @@
 {% extends 'base.html' %}
 {% block title %}Data{% endblock %}
+
+{% macro sources_box(c) -%}
+<details class="method"><summary>Sources and methods</summary>
+  <ul class="src-list">{% for s in c.sources %}
+    <li><b>{{ s.name or s.id }}</b>{% if s.source_org %} · {{ s.source_org }}{% endif %}
+      {% if s.methodology %}<p class="method">{{ s.methodology }}</p>{% endif %}
+      {% if s.docs_url %}<a href="{{ s.docs_url }}" target="_blank" rel="noreferrer">Producer's page</a> · {% endif %}<a href="{{ url_for('dataset', did=s.id) }}">every value</a>
+      · retrieved {{ s.retrieved|ago if s.retrieved else 'not yet' }}
+      {% if s.api_url %}<br><span class="muted">API request:</span> <code>{{ s.api_url }}</code>{% endif %}
+      {% if s.last_error %}<div class="warn">Last refresh failed: {{ s.last_error }}</div>{% endif %}
+    </li>{% endfor %}
+  </ul>
+</details>
+{%- endmacro %}
+
+{% macro line_card(c) -%}
+<div class="dash-card">
+  <h3>{{ c.title }}</h3>
+  <div class="tiles">{% for t in c.tiles %}
+    <div class="tile">{% if c.tiles|length > 1 or t.name != c.title %}<span class="tl">{% if c.tiles|length > 1 %}<i class="sw s{{ loop.index }}"></i>{% endif %}{{ t.name }}</span>{% endif %}
+      {% if t.value is not none %}<span class="tv">{{ t.value }}</span>
+      <span class="td">{{ t.date }}{% if t.delta %} · <span class="{{ t.dir }}" title="change from the previous value">{{ t.delta }}</span> vs {{ t.prev_date }}{% endif %}</span>
+      {% else %}<span class="td">{{ 'not available: ' ~ t.error if t.error else 'not loaded yet' }}</span>{% endif %}
+    </div>{% endfor %}
+  </div>
+  {% if not c.empty %}{{ c.chart }}{% endif %}
+  {{ sources_box(c) }}
+</div>
+{%- endmacro %}
+
+{% macro polls_card(c) -%}
+<div class="dash-card wide">
+  {% if c.empty %}<p class="muted">No polls loaded yet.</p>{% else %}
+  <p class="muted small">{{ c.n_polls }} polls by {{ c.pollsters|length }} firms since {{ c.since }}; the latest fieldwork ended {{ c.last_date }}.
+    Each line is the average of the polls of the {{ c.window }} days before; a poll testing several line-ups counts once,
+    with each candidate's mean score across them.</p>
+  <div class="polls-wrap">
+    <div>{{ c.chart }}
+  <details class="chart-table"><summary>Latest polls ({{ c.latest|length }})</summary>
+    <table class="polls-table"><tr><th>Firm</th><th>Fieldwork</th><th>Sample</th><th>Line-ups</th>{% for name in c.top %}<th>{{ name }}</th>{% endfor %}</tr>
+    {% for p in c.latest %}<tr><td>{{ p.pollster }}</td><td>{{ p.fieldwork }}</td><td class="num">{{ '{:,}'.format(p.sample) if p.sample else '—' }}</td><td class="num">{{ p.scenarios }}</td>
+      {% for name in c.top %}{% set r = p.range.get(name) %}<td class="num" {% if r %}title="{{ r[0] }}–{{ r[1] }}% across line-ups"{% endif %}>{{ ('%.1f'|format(p.scores[name])) if name in p.scores else '—' }}{% if r %}*{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    </table>
+    <p class="muted small">* mean of several line-ups; hover for the range. Every poll is linked to its release on the Wikipedia page below.</p>
+  </details>
+    </div>
+    <div>
+      <h4>Where the candidates stand</h4>
+      {% set top = (c.standings[0][1] if c.standings else 1) %}
+      <table class="standings">{% for name, pct in c.standings %}
+        <tr><td>{% if loop.index <= c.top|length %}<i class="sw s{{ loop.index }}"></i>{% endif %}{{ name }}</td>
+          <td class="pct">{{ '%.1f'|format(pct) }}%</td>
+          <td class="barcell"><div class="bar" style="width:{{ (pct / top * 100)|round(1) }}%"></div></td></tr>{% endfor %}
+      </table>
+      <p class="muted small">{{ c.window }}-day average to {{ c.last_date }}; candidates no longer polled are left out.</p>
+      {% if c.head_to_head %}
+      <h4>Second round, head to head</h4>
+      {% for h in c.head_to_head %}
+        <div class="h2h"><b>{{ h.title }}</b> <span class="muted">· {{ h.n }} poll{{ 's' if h.n != 1 }}, {{ h.first }} to {{ h.latest }}</span>
+          <div class="split fifty"><span class="a" style="width:{{ h.a[1] }}%">{{ h.a[0] }} {{ '%.0f'|format(h.a[1]) }}</span><span class="b" style="width:{{ h.b[1] }}%">{{ h.b[0] }} {{ '%.0f'|format(h.b[1]) }}</span></div></div>
+      {% endfor %}
+      <p class="muted small">Average of each pairing's polls in the 45 days up to its latest one. The dashed line is 50%.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  {{ sources_box(c) }}
+</div>
+{%- endmacro %}
+
 {% block body %}
-<h1>Data series</h1>
-<p class="muted">Official statistics listed in <code>datasets.yaml</code>, stored with the producing agency, its methodology text and the exact API URL used.</p>
-<form method="post" action="{{ url_for('refresh_data') }}"><button>Refresh all series</button></form>
-<table><tr><th>ID</th><th>Series</th><th>Produced by</th><th>Points</th><th>Latest</th><th>Retrieved</th></tr>
-{% for d in rows %}<tr><td><a href="{{ url_for('dataset', did=d.id) }}">{{ d.id }}</a></td><td>{{ d.name or d.series }}</td><td>{{ d.source_org or '—' }}</td><td>{{ d.n }}</td><td>{{ d.latest or '—' }}</td>
-<td>{{ d.retrieved|short or 'never' }}{% if d.last_error %}<div class="warn">{{ d.last_error }}</div>{% endif %}</td></tr>{% endfor %}
-</table>
+<div class="dash-head">
+  <h1>Data</h1>
+  <form method="post" action="{{ url_for('refresh_data') }}"><button class="ghost">Refresh now</button></form>
+</div>
+<p class="muted">Economic trackers and polls, each fetched from the organisation that produces it through its public
+  API. Under every chart, <b>Sources and methods</b> says who produced the numbers, how, and the exact request used.
+  Series refresh by themselves while Ground Larp runs: daily ones every 6 hours, monthly ones once a day.</p>
+{% if loading %}<p class="notice">Downloading the series… reload this page in a minute.</p>{% endif %}
+<nav class="dash-nav">{% for s in sections %}<a href="#s{{ loop.index }}">{{ s.title }}</a>{% endfor %}<a href="#all">All series</a></nav>
+
+{% for sec in sections %}
+<section class="dash-section" id="s{{ loop.index }}">
+  <h2>{{ sec.title }}</h2>
+  {% if sec.intro %}<p class="intro">{{ sec.intro }}</p>{% endif %}
+  <div class="dash-grid">
+    {% for c in sec.cards %}{% if c.kind == 'polls' %}{{ polls_card(c) }}{% else %}{{ line_card(c) }}{% endif %}{% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<section class="dash-section" id="all">
+  <h2>All series</h2>
+  <p class="intro">Built-in series are defined in <code>newsdesk/dashboard.yaml</code>; add your own in <code>datasets.yaml</code>.</p>
+  <table><tr><th>ID</th><th>Series</th><th>Produced by</th><th>Points</th><th>Latest</th><th>Retrieved</th></tr>
+  {% for d in rows %}<tr><td><a href="{{ url_for('dataset', did=d.id) }}">{{ d.id }}</a></td><td>{{ d.name or d.series }}</td><td>{{ d.source_org or '—' }}</td><td>{{ d.n }}</td><td>{{ d.latest or '—' }}</td>
+  <td>{{ d.retrieved|short or 'never' }}{% if d.last_error %}<div class="warn">{{ d.last_error }}</div>{% endif %}</td></tr>{% endfor %}
+  </table>
+</section>
 {% endblock %}

@@ -144,15 +144,29 @@ def retag_articles(conn, cfg):
     return len(rows)
 
 
-def sync_datasets(conn, base_dir):
-    """Register the series listed in datasets.yaml (numbers are fetched by data.py)."""
+DASHBOARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.yaml")
+
+
+def load_dashboard():
+    """The Data page's built-in sections and series (newsdesk/dashboard.yaml, part of the code)."""
+    return load_yaml(DASHBOARD, {"sections": [], "series": []})
+
+
+def user_datasets(base_dir):
     items = load_yaml(os.path.join(base_dir, "datasets.yaml"), [])
+    return items.get("series", []) if isinstance(items, dict) else items
+
+
+def sync_datasets(conn, base_dir):
+    """Register the built-in series and those in your datasets.yaml (numbers are fetched by data.py)."""
+    items = load_dashboard().get("series", []) + user_datasets(base_dir)
     for d in items:
+        spec = {k: v for k, v in d.items() if k not in ("id", "provider", "series", "country", "topics")}
         conn.execute(
-            """INSERT INTO datasets (id, provider, series, country, topics) VALUES (?,?,?,?,?)
+            """INSERT INTO datasets (id, provider, series, country, topics, spec) VALUES (?,?,?,?,?,?)
                ON CONFLICT(id) DO UPDATE SET provider=excluded.provider, series=excluded.series,
-                 country=excluded.country, topics=excluded.topics""",
-            (d["id"], d["provider"], d["series"], d.get("country"), dumps(d.get("topics", []))))
+                 country=excluded.country, topics=excluded.topics, spec=excluded.spec""",
+            (d["id"], d["provider"], str(d["series"]), d.get("country"), dumps(d.get("topics", [])), dumps(spec)))
     conn.commit()
     return len(items)
 

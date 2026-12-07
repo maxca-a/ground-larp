@@ -1,4 +1,5 @@
 """End-to-end tests with sample feeds (no network). Run: python -m unittest discover tests"""
+import json
 import os
 import shutil
 import tempfile
@@ -456,6 +457,7 @@ class NewsdeskTest(unittest.TestCase):
         fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
         data.refresh_datasets(self.conn, self.cfg, log=lambda *_: None, get=fake_json)
         app = create_app(self.dir)
+        app.config["TESTING"] = True          # no background downloads from the Data page
         c = app.test_client()
         home = c.get("/").get_data(as_text=True)
         self.assertIn("Central bank raises interest rates", home)
@@ -469,6 +471,15 @@ class NewsdeskTest(unittest.TestCase):
         self.assertIn("Royal Charter", page)
         self.assertNotIn("Claims", home)                                   # the claims section is gone
         self.assertEqual(c.get("/claims").status_code, 404)
+        from newsdesk import polls as pl
+        self.conn.execute("UPDATE datasets SET extra=?, name=?, retrieved=? WHERE id='fr-2027-polls'",
+                          (json.dumps(pl.parse_page(POLL_PAGE)), "Opinion polling for the 2027 French presidential election",
+                           "2026-12-07T00:00:00+00:00"))
+        self.conn.commit()
+        page = c.get("/data").get_data(as_text=True)
+        for text in ("France 2027 presidential election", "Where the candidates stand", "Centre vs. Right",
+                     "Inflation", "Sources and methods", "Bureau of Labor Statistics"):
+            self.assertIn(text, page)
         for path in ("/sources", "/sources?show=long_reads", "/source/exampletimes.com", "/data", "/data/us-inflation-annual"):
             resp = c.get(path)
             self.assertEqual(resp.status_code, 200, path)
@@ -523,6 +534,92 @@ class ScriptVersionsTest(unittest.TestCase):
         items = [{"url": "https://ex.com/a", "author": ""}, {"url": "https://ex.com/b", "author": "Kept"}]
         n = xcheck.fill_bylines(items, lambda u, ua: b'<meta name="author" content="Jane Doe">', "ua")
         self.assertEqual((n, items[0]["author"], items[0]["author_by"], items[1]["author"]), (1, "Jane Doe", "page", "Kept"))
+
+
+POLL_PAGE = """
+<div class="mw-heading mw-heading2"><h2 id="First_round">First round</h2></div>
+<div class="mw-heading mw-heading3"><h3 id="December_2026">December 2026</h3></div>
+<table class="wikitable sortable"><tbody>
+<tr><th rowspan="2">Polling firm</th><th rowspan="2">Fieldwork date</th><th rowspan="2">Sample size</th>
+  <th><style>.x{}</style>Ann Left</th><th>Bob Centre</th><th>Cy Right</th></tr>
+<tr><th></th><th></th><th></th></tr>
+<tr><td></td><td>4 Dec 2026</td><td colspan="5">Third debate</td></tr>
+<tr><td rowspan="2">Ifop</td><td rowspan="2">2&#8211; 3 Dec 2026</td><td rowspan="2">1,302</td><td>20%</td><td>10%</td><td>30%</td></tr>
+<tr><td>22%</td><td>&#8211;</td><td>34%</td></tr>
+<tr><td>Elabe</td><td>28 Nov &#8211; 1 Dec 2026</td><td>1,500</td><td>18.5%</td><td>12%</td><td>31%</td></tr>
+<tr><td>2022 election</td><td>10 Apr 2022</td><td>&#8211;</td><td>21%</td><td>28%</td><td>23%</td></tr>
+</tbody></table>
+<div class="mw-heading mw-heading2"><h2 id="Second_round">Second round</h2></div>
+<div class="mw-heading mw-heading3"><h3 id="Centre_vs._Right">Centre vs. Right</h3></div>
+<table class="wikitable sortable"><tbody>
+<tr><th rowspan="2">Polling firm</th><th rowspan="2">Fieldwork date</th><th rowspan="2">Sample size</th><th></th><th></th></tr>
+<tr><th>Centre CEN</th><th>Right RN</th></tr>
+<tr><td>Ifop</td><td>2&#8211; 3 Dec 2026</td><td>1,302</td><td>46%</td><td>54%</td></tr>
+<tr><td>Elabe</td><td>20&#8211; 21 Nov 2026</td><td>1,000</td><td>48%</td><td>52%</td></tr>
+</tbody></table>
+<div class="mw-heading mw-heading2"><h2 id="Scenario_polling">Scenario polling</h2></div>
+<table class="wikitable"><tr><th>Polling firm</th><th>Fieldwork date</th><th>X</th></tr>
+<tr><td>Ifop</td><td>1 Dec 2026</td><td>99%</td></tr></table>
+"""
+
+
+class DataTest(unittest.TestCase):
+    def test_polls_parse_and_average(self):
+        from newsdesk import polls
+        page = polls.parse_page(POLL_PAGE)
+        self.assertEqual(len(page["first"]), 3)                  # 3 scenario rows; event and 2022 result skipped
+        self.assertEqual(list(page["second"]), ["Centre vs. Right"])
+        bp = polls.by_poll(page["first"])
+        ifop = next(p for p in bp if p["pollster"] == "Ifop")
+        self.assertEqual((ifop["end"], ifop["sample"], ifop["scenarios"]), ("2026-12-03", 1302, 2))
+        self.assertEqual(ifop["scores"], {"Ann Left": 21.0, "Bob Centre": 10.0, "Cy Right": 32.0})
+        self.assertEqual(ifop["range"]["Cy Right"], [30.0, 34.0])
+        self.assertEqual(polls.end_date("30 Dec 2025 \u2013 2 Jan 2026").isoformat(), "2026-01-02")
+        tr = polls.trend(bp, window=14)
+        self.assertEqual(tr["Cy Right"][-1], ("2026-12-03", 31.5))   # (32 + 31) / 2
+        h = polls.head_to_head(page["second"])[0]
+        self.assertEqual((h["a"], h["b"], h["n"]), (("Right", 53.0), ("Centre", 47.0), 2))
+
+    def test_transforms(self):
+        rows = [(f"2025-{m:02d}", 100.0 + m) for m in range(1, 13)] + [("2026-01", 110.0), ("2026-02", 111.0)]
+        self.assertEqual(data.transform(rows, "yoy"), [("2026-01", round((110 / 101 - 1) * 100, 2)),
+                                                       ("2026-02", round((111 / 102 - 1) * 100, 2))])
+        self.assertEqual(data.transform([("2026-01", 5.0), ("2026-02", 3.5)], "diff"), [("2026-02", -1.5)])
+        self.assertEqual(data._shift_period("2026-Q1", 4), "2025-Q1")
+        self.assertEqual(data._shift_period("2026-01", 12), "2025-01")
+
+    def test_providers(self):
+        def fake(url, params, ua, method="GET", body=None, as_text=False):
+            if "eurostat" in url:
+                return {"label": "HICP", "id": ["geo", "time"], "size": [1, 2], "updated": "2026-12-01",
+                        "dimension": {"geo": {"category": {"label": {"FR": "France"}}},
+                                      "time": {"category": {"index": {"2026-10": 0, "2026-11": 1}}}},
+                        "value": {"0": 0.8, "1": 0.7}}, url
+            if "ecb.europa.eu" in url:
+                return ("KEY,TIME_PERIOD,OBS_VALUE,TITLE,TITLE_COMPL\n"
+                        "X,2026-12-04,1.08,Euro/US dollar,ECB reference rate\nX,2026-12-07,1.0865,Euro/US dollar,ECB reference rate\n"), url
+            if "bls.gov" in url:
+                self.assertEqual(method, "POST")
+                return {"status": "REQUEST_SUCCEEDED", "Results": {"series": [{"data": [
+                    {"year": "2026", "period": "M02", "value": "4.1"}, {"year": "2026", "period": "M01", "value": "4.0"},
+                    {"year": "2025", "period": "M13", "value": "4.2"}]}]}}, url
+            raise ConnectionError(url)
+        ua = "test"
+        es = data.fetch_eurostat({"series": "prc_hicp_minr", "params": {"geo": "FR"}}, ua, fake)
+        self.assertEqual((es["rows"], es["name"]), ([("2026-10", 0.8), ("2026-11", 0.7)], "HICP — France"))
+        ecb = data.fetch_ecb({"series": "EXR/D.USD.EUR.SP00.A"}, ua, fake)
+        self.assertEqual((ecb["rows"][-1], ecb["methodology"]), (("2026-12-07", 1.0865), "ECB reference rate"))
+        bls = data.fetch_bls({"series": "LNS14000000"}, ua, fake)
+        self.assertEqual(bls["rows"], [("2026-01", 4.0), ("2026-02", 4.1)])       # annual average (M13) dropped
+
+    def test_resample_carries_forward(self):
+        from datetime import date
+        from newsdesk.dashboard import resample
+        pts = resample([("2026-11-04", 2.0), ("2026-11-20", 1.75)], "week", until=date(2026, 12, 2))
+        self.assertEqual(pts, [("2026-11-06", 2.0), ("2026-11-13", 2.0), ("2026-11-20", 1.75),
+                               ("2026-11-27", 1.75), ("2026-12-04", 1.75)])
+        self.assertEqual(resample([("2026-01-02", 1), ("2026-01-30", 2), ("2026-03-03", 3)], "month"),
+                         [("2026-01", 2), ("2026-02", 2), ("2026-03", 3)])
 
 
 if __name__ == "__main__":

@@ -124,6 +124,10 @@ def migrate(conn):
                      ("inclusion", "TEXT NOT NULL DEFAULT 'auto'")):
         if col not in have:
             conn.execute(f"ALTER TABLE sources ADD COLUMN {col} {ddl}")
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(datasets)")}
+    for col in ("spec", "extra"):      # spec: the series' settings (JSON); extra: e.g. parsed polls
+        if col not in have:
+            conn.execute(f"ALTER TABLE datasets ADD COLUMN {col} TEXT")
     if "topic" not in {r["name"] for r in conn.execute("PRAGMA table_info(feeds)")}:
         conn.execute("ALTER TABLE feeds ADD COLUMN topic TEXT")
     conn.commit()

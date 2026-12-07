@@ -1,5 +1,7 @@
-# Official statistics to keep on hand as evidence. Each refresh stores the numbers together
-# with the producing agency, the definition/methodology text and the exact API URL used.
+# Your own extra data series, shown under "Your series" on the Data page (the built-in charts are
+# in newsdesk/dashboard.yaml, which also documents more providers: eurostat, ecb, bls, nyfed,
+# treasury, oecd, wikipolls). Each refresh stores the numbers together with the producing agency,
+# the definition/methodology text and the exact API URL used.
 #
 # provider: worldbank -> series is a World Bank indicator code (https://data.worldbank.org/indicator)
 #                        country is an ISO code (USA, GBR, DEU, …) or WLD for the world. No key needed.

@@ -124,7 +124,7 @@ The two copies have separate settings files. Edit sources or tabs on one machine
 | `config.yaml` | Your tabs (keywords and searches) and discovery searches |
 | `journalists.yaml` | Journalists you follow: employer, beat, Bluesky / Mastodon / X accounts |
 | `ratings/` | The two published rating datasets (reliability, lean) with their citations |
-| `datasets.yaml` | Official statistics to keep as evidence (World Bank; FRED with a free key) |
+| `datasets.yaml` | Your own extra data series, shown under "Your series" on the Data page |
 
 You can also edit both from the web page instead of the files:
 
@@ -163,6 +163,35 @@ cross-referenced. Long-read outlets are saved as `briefing.long_reads` in `confi
 **Outlets** lets you pick the outlets the briefing favours
 (saved as `briefing.outlets` in `config.yaml`). Every rule used is explained at the bottom
 of the page.
+
+## Data
+
+The **Data** tab is a dashboard of economic trackers and polls. Each one comes straight from the
+organisation that produces it, through its public API (no keys needed):
+
+| Section | What | From |
+|---|---|---|
+| France 2027 presidential election | First-round polling average (14 days), where candidates stand, second-round head-to-heads, latest polls | Every poll listed on Wikipedia's "Opinion polling for the 2027 French presidential election" page |
+| Prices | Inflation and core inflation: US, euro area, France, Germany | BLS (US CPI), Eurostat (HICP) |
+| Jobs | Unemployment rates; US payroll jobs | BLS, Eurostat |
+| Growth | Real GDP, change on the previous quarter | OECD (US), Eurostat |
+| Rates and markets | Fed funds and ECB deposit rate; 10-year yields (US, France, Germany, Italy); France–Germany spread; EUR/USD | New York Fed, US Treasury, ECB |
+| Your series | Whatever you list in `datasets.yaml` (World Bank annual series by default) | as listed |
+
+Each chart shows the latest value of every series and its change, and has a **Sources and
+methods** box. It gives who produced the numbers, how (definition and methodology in plain
+words), a link to the producer's page and the exact API request. **Table view** lists the plotted
+values, and each series' own page lists every value.
+
+The poll average is a plain summary, not a forecast. A poll that tests several line-ups counts
+once, with each candidate's mean across them. Every point averages the polls whose fieldwork ended
+in the 14 days before it.
+
+Series refresh by themselves while Ground Larp runs: daily ones (rates, yields, polls) every 6
+hours, monthly and quarterly ones once a day. A failed download is retried after an hour.
+**Refresh now** fetches everything at once. The built-in charts and their methodology texts are
+defined in `newsdesk/dashboard.yaml`, which is part of the code and goes to the server with
+`./deploy.sh`.
 
 ## Long reads
 
