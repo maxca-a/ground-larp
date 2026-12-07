@@ -1,0 +1,16 @@
+# systemd *user* service for the home server: ~/.config/systemd/user/newsdesk.service
+# Installed by `./deploy.sh setup`. Needs `sudo loginctl enable-linger max` once so it
+# runs at boot without anyone logged in.
+[Unit]
+Description=Ground Larp (newsdesk) news reader
+
+[Service]
+WorkingDirectory=%h/newsdesk
+EnvironmentFile=-%h/newsdesk/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/newsdesk/.venv/bin/python -m newsdesk serve --host 0.0.0.0 --port 8765 --server
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

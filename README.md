@@ -25,8 +25,40 @@ any page shuts the server down. On a new machine, the first double-click creates
 installs the requirements. If you move this folder, update the paths in `newsdesk.desktop`
 and copy it to `~/Desktop` and `~/.local/share/applications` again.
 
-`serve` fetches again every 30 minutes for as long as it runs. It only listens on
-127.0.0.1, so other devices on your network cannot reach it.
+`serve` fetches again every 30 minutes for as long as it runs. On the laptop it only listens on
+127.0.0.1, so other devices on your network cannot reach it (the server copy is different: see
+**Home server**).
+
+## Home server
+
+A second copy runs on the home server (Gentoo, `max@192.168.1.175`) as a systemd *user*
+service, listening on every interface at port 8765 so it works on the LAN and over WireGuard.
+**It has no login: never forward port 8765 on the router.** On the server it runs in
+*server mode* (`serve --host 0.0.0.0 --server`): no Stop button, and no Claude. Instead of
+Claude, a story's cross-check is done by a script, and the briefing is the plain digest.
+The laptop copy keeps Claude.
+
+This folder (the laptop copy) is where the code is changed, in git. To update the server:
+
+```bash
+git commit -am "what changed"
+./deploy.sh                 # send the code, run the tests on the server, restart it
+./deploy.sh status          # running? which commit?
+./deploy.sh logs            # its log (logs -f to follow)
+```
+
+`deploy.sh` sends only code (`newsdesk/`, `tests/`, `ratings/`, `requirements.txt`). It tests
+the new code in `~/newsdesk-staging` first; the running copy only changes if the tests pass.
+It never overwrites the server's database, `.env` or YAML files, because the server's web
+page edits those. Move YAML on purpose:
+
+- `./deploy.sh pull-config` copies the server's YAML here; check it with `git diff`.
+- `./deploy.sh push-config` sends this folder's YAML to the server (its copies are kept in
+  `~/newsdesk/backups/`).
+
+First install: `./deploy.sh setup`, then `sudo loginctl enable-linger max` on the server once.
+On the server, `systemctl --user status|restart|stop newsdesk` and
+`journalctl --user -u newsdesk` manage it directly.
 
 ## Files you edit
 
@@ -67,8 +99,9 @@ title, journalist, link, topic and a one-sentence explainer. Pieces come from th
 reads** on the Sources page, plus *suggested* pieces from other analysis and long-form outlets, a search of
 them, and long-form aggregators (The Electric Typewriter, The Sunday Long Read, Longreads; switch them on or
 off on the Sources page). Each section is spread across topics (economy counts double), with at most three
-pieces per outlet of yours and one per other outlet. With Claude enabled, Claude writes the explainers and
-looks up bylines the feeds leave out (it leaves them blank rather than guess). One piece is featured and
+pieces per outlet of yours and one per other outlet. Explainers are the first sentence of each piece's
+standfirst; bylines the feeds leave out are read from the article page's own metadata (JSON-LD or
+`<meta name="author">`), and left blank when the page doesn't declare one. One piece is featured and
 cross-referenced. Long-read outlets are saved as `briefing.long_reads` in `config.yaml`, aggregators as
 `briefing.long_read_aggregators`.
 **Outlets** lets you pick the outlets the briefing favours
