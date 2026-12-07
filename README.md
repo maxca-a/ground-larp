@@ -31,34 +31,90 @@ and copy it to `~/Desktop` and `~/.local/share/applications` again.
 
 ## Home server
 
-A second copy runs on the home server (Gentoo, `max@192.168.1.175`) as a systemd *user*
-service, listening on every interface at port 8765 so it works on the LAN and over WireGuard.
-**It has no login: never forward port 8765 on the router.** On the server it runs in
-*server mode* (`serve --host 0.0.0.0 --server`): no Stop button, and no Claude. Instead of
-Claude, a story's cross-check is done by a script, and the briefing is the plain digest.
-The laptop copy keeps Claude.
+A second copy runs on the home server (Gentoo, `max@192.168.1.175`, folder `~/newsdesk`) as a
+systemd *user* service. It listens on every interface at port 8765, so you open it at
+**http://192.168.1.175:8765** from the LAN or over WireGuard. **It has no login: never forward
+port 8765 on the router.**
 
-This folder (the laptop copy) is where the code is changed, in git. To update the server:
+On the server it runs in *server mode* (`serve --host 0.0.0.0 --server`): no Stop button and no
+Claude. Instead of Claude, a story's cross-check is done by a script, the briefing is the plain
+digest and the Claude buttons are hidden. The laptop copy keeps Claude.
 
-```bash
-git commit -am "what changed"
-./deploy.sh                 # send the code, run the tests on the server, restart it
-./deploy.sh status          # running? which commit?
-./deploy.sh logs            # its log (logs -f to follow)
-```
+### Two kinds of files
 
-`deploy.sh` sends only code (`newsdesk/`, `tests/`, `ratings/`, `requirements.txt`). It tests
-the new code in `~/newsdesk-staging` first; the running copy only changes if the tests pass.
-It never overwrites the server's database, `.env` or YAML files, because the server's web
-page edits those. Move YAML on purpose:
+| Kind | Files | Where it is changed | How it reaches the other machine |
+|---|---|---|---|
+| **Code** | `newsdesk/`, `tests/`, `ratings/`, `requirements.txt`, `README.md`, `deploy/` | Here on the laptop (with Claude), saved in git | `./deploy.sh` (laptop → server) |
+| **Your settings** | `sources.yaml`, `config.yaml`, `journalists.yaml`, `experts.yaml`, `datasets.yaml` | Either machine, usually from the web page | Only on purpose: `pull-config` / `push-config` |
+| **Each machine's own** | `newsdesk.db` (articles, history), `.env` (keys), logs | Never copied after setup | — |
 
-- `./deploy.sh pull-config` copies the server's YAML here; check it with `git diff`.
-- `./deploy.sh push-config` sends this folder's YAML to the server (its copies are kept in
-  `~/newsdesk/backups/`).
+`./deploy.sh` only ever sends **code**. It can't overwrite the outlets, tabs or journalists you
+edited on the server's web page, or the server's database.
 
-First install: `./deploy.sh setup`, then `sudo loginctl enable-linger max` on the server once.
-On the server, `systemctl --user status|restart|stop newsdesk` and
-`journalctl --user -u newsdesk` manage it directly.
+### Updating the server after a code change (the usual routine)
+
+Run these on the laptop, in this folder (`cd ~/Downloads/newsdesk-local`), while on the home LAN.
+
+1. **Make the change.** Ask Claude, or edit the files yourself.
+2. **Try it on the laptop.** Double-click the desktop icon: the launcher restarts newsdesk when
+   the code changed. Or run the tests: `.venv/bin/python -m unittest discover tests`.
+3. **Save it in git.** `deploy.sh` refuses to send uncommitted code, so the server always runs a
+   known version:
+   ```bash
+   git status                      # what changed
+   git add -A
+   git commit -m "Short description of the change"
+   ```
+4. **Send it to the server:**
+   ```bash
+   ./deploy.sh
+   ```
+   This copies the code to `~/newsdesk-staging` on the server, installs any new requirements,
+   and runs the tests there against the server's own settings. **Only if they pass** does it copy
+   the code into `~/newsdesk` and restart the service. It ends with
+   `==> Running: http://192.168.1.175:8765 (<commit> <message>)`. If a test fails, it prints the
+   failure and stops; the server keeps running the previous version.
+5. **Check it:** open http://192.168.1.175:8765. `./deploy.sh status` shows which commit
+   is running, and `./deploy.sh logs` shows its recent log.
+
+### Keeping your settings in step
+
+The two copies have separate settings files. Edit sources or tabs on one machine, then copy them over:
+
+- **Edited on the server's web page, want them on the laptop too:**
+  ```bash
+  ./deploy.sh pull-config        # copies the server's YAML files into this folder
+  git diff -- '*.yaml'           # see exactly what changed
+  git commit -am "Settings from the server"     # keep them (or: git checkout -- sources.yaml to drop)
+  ```
+- **Edited on the laptop, want them on the server:**
+  ```bash
+  ./deploy.sh push-config        # sends this folder's YAML files and restarts the server
+  ```
+  Before overwriting, it saves the server's current copies in `~/newsdesk/backups/<date-time>/`.
+  **Run `pull-config` first** if you might have edited anything on the server, or those edits are lost
+  (they would only survive in that backup).
+
+### Other commands
+
+| Command | What it does |
+|---|---|
+| `./deploy.sh status` | Is the service running, and which commit (compared with the laptop's) |
+| `./deploy.sh logs` | Last 80 lines of the server's log; `./deploy.sh logs -f` follows it live (Ctrl+C to stop) |
+| `./deploy.sh setup` | First install only (safe to rerun: it never overwrites settings or the database) |
+
+### When something goes wrong
+
+- **"cannot reach max@192.168.1.175"**: you're not on the home LAN, or the server is off.
+  Over WireGuard, give the server's WireGuard address: `NEWSDESK_SERVER=max@10.x.x.x ./deploy.sh`.
+- **"uncommitted code changes"**: commit first (step 3). To push anyway: `FORCE=1 ./deploy.sh`.
+- **"tests failed on the server"**: nothing changed on the server. Fix the change on the laptop
+  (Claude can read the printed failure), commit, and run `./deploy.sh` again.
+- **The new version misbehaves**: undo the last commit and send the result:
+  `git revert HEAD` then `./deploy.sh`. `git log --oneline` lists earlier versions.
+- **Directly on the server** (`ssh max@192.168.1.175`): `systemctl --user status newsdesk`,
+  `systemctl --user restart newsdesk`, `systemctl --user stop newsdesk`,
+  `journalctl --user -u newsdesk -e` (its log).
 
 ## Files you edit
 
