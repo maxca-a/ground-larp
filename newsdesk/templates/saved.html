@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% from '_save.html' import save_btn %}
+{% block title %}Saved{% endblock %}
+{% block body %}
+<h1>Saved</h1>
+<p class="muted">What you saved with <b>☆ Save</b>, newest first. Saved stories and articles are kept until you remove them,
+even after newsdesk drops other news (after 14 days).</p>
+{% set labels = {'story': 'Stories', 'article': 'Articles', 'longread': 'Long reads and analysis'} %}
+{% for kind in ['story', 'article', 'longread'] %}
+<section class="band">
+  <h2 class="band-title">{{ labels[kind] }} <span class="muted small">{{ groups[kind]|length }}</span></h2>
+  {% if groups[kind] %}
+  <ul class="saved-list">{% for it in groups[kind] %}
+    <li>
+      {% if kind == 'story' %}<a class="saved-t" href="{{ url_for('story', cid=it.cid) }}">{{ it.title }}</a>
+      {% elif kind == 'article' %}<a class="saved-t" href="{{ url_for('article', aid=it.article_id) }}">{{ it.title }}</a>
+      {% else %}<a class="saved-t" href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a>{% endif %}
+      <div class="saved-meta muted small">{% if it.outlet %}{{ it.outlet }} · {% endif %}saved {{ it.created|ago }}
+        {% if kind != 'story' and it.url %} · <a href="{{ url_for('reader', url=it.url) }}">{{ 'Full text' if it.has_text else 'Read the full text' }}</a>
+          · <a href="{{ it.url }}" target="_blank" rel="noreferrer">at the outlet ↗</a>{% endif %}</div>
+      {{ save_btn(kind, it.cid if kind == 'story' else it.article_id if kind == 'article' else it.url, cid=it.cid or '', article_id=it.article_id or '', url=it.url or '', title=it.title or '', outlet=it.outlet or '', source_id=it.source_id or '') }}
+    </li>{% endfor %}</ul>
+  {% else %}<p class="muted">Nothing saved yet.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

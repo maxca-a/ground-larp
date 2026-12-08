@@ -4,14 +4,17 @@ Runs once a day from the background loop (and `python -m newsdesk prune`). What 
 days, is set under `retention:` in config.yaml or config.local.yaml; 0 means keep forever.
 
   articles     by publication date (fetch date when the feed gives none). Articles a claim
-               cites are kept. The fetcher also skips feed items already older than this, so a
-               pruned article is never fetched back in as "new".
+               cites, and saved ones, are kept. The fetcher also skips feed items already older
+               than this, so a pruned article is never fetched back in as "new". 14 days is the
+               longest any page looks back (the front page's widest window, the long-read list).
   posts        journalists' posts, by publication date (same skip on fetching)
-  smry_cache   full article texts read through smry (fetched again if needed)
+  fulltext     full article texts (read again if needed); saved articles' texts are kept
+  translations full texts translated into English (translated again if opened later)
   briefings    one per day
   story_briefs story summaries and cross-checks; also removed once their story has no articles
   searches     your saved searches
   long_reads   your "Read & cross-check" results
+  reads        each profile's reading history (the "My news" page)
 
 Data series (observations) are not pruned: each refresh replaces values by date, so they don't
 grow. Deleting frees space inside the file; when a lot is free, the file is compacted (VACUUM).
@@ -19,19 +22,23 @@ grow. Deleting frees space inside the file; when a lot is free, the file is comp
 import time
 from datetime import datetime, timedelta, timezone
 
-DEFAULTS = {"articles": 90, "posts": 90, "smry_cache": 30, "briefings": 90, "story_briefs": 90,
-            "searches": 365, "long_reads": 365}
+DEFAULTS = {"articles": 14, "posts": 14, "fulltext": 14, "briefings": 14, "story_briefs": 14,
+            "searches": 30, "long_reads": 30, "reads": 90, "translations": 14}
 
 # table, date expression, extra condition
 RULES = {
     "articles": ("articles", "COALESCE(published, fetched)",
-                 "id NOT IN (SELECT article_id FROM claims WHERE article_id IS NOT NULL)"),
+                 "id NOT IN (SELECT article_id FROM claims WHERE article_id IS NOT NULL) "
+                 "AND id NOT IN (SELECT article_id FROM saved WHERE article_id IS NOT NULL) "
+                 "AND COALESCE(cluster_id, -1) NOT IN (SELECT cid FROM saved WHERE cid IS NOT NULL)"),
     "posts": ("posts", "COALESCE(published, fetched)", ""),
-    "smry_cache": ("smry_cache", "fetched", ""),
+    "fulltext": ("fulltext_cache", "fetched", "url NOT IN (SELECT url FROM saved WHERE url IS NOT NULL)"),
     "briefings": ("briefings", "day", ""),
-    "story_briefs": ("story_briefs", "built", ""),
+    "story_briefs": ("story_briefs", "built", "cid NOT IN (SELECT cid FROM saved WHERE cid IS NOT NULL)"),
     "searches": ("searches", "created", ""),
     "long_reads": ("longread_reads", "created", ""),
+    "reads": ("reads", "at", ""),
+    "translations": ("translations", "created", ""),
 }
 
 
@@ -72,7 +79,7 @@ def prune(conn, cfg, vacuum_ratio=0.2):
     if _has_table(conn, "story_briefs"):                 # a story whose articles are all gone
         out["story_briefs"] = out.get("story_briefs", 0) + conn.execute(
             "DELETE FROM story_briefs WHERE cid NOT IN (SELECT DISTINCT cluster_id FROM articles "
-            "WHERE cluster_id IS NOT NULL)").rowcount
+            "WHERE cluster_id IS NOT NULL) AND cid NOT IN (SELECT cid FROM saved WHERE cid IS NOT NULL)").rowcount
     conn.commit()
     pages = conn.execute("PRAGMA page_count").fetchone()[0]
     free = conn.execute("PRAGMA freelist_count").fetchone()[0]

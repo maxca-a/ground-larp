@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_macros.html' import source_badge with context %}
+{% from '_save.html' import save_btn %}
 {% from '_rmacros.html' import news_item, expert_item, number_block, pictures, wiki_block, ai_block with context %}
 {% block title %}Long reads{% endblock %}
 {% block body %}
@@ -29,10 +30,13 @@
     {% if it.topic %}<span class="lr-tag">{{ it.topic }}</span>{% endif %}{% if it.mine is defined and not it.mine %}<span class="lr-tag sugg" title="Not one of your long-read outlets">suggested</span>{% endif %}
   </div>
   {% if it.explainer %}<p class="lr-x">{{ it.explainer }}{% if it.explainer_by == 'outlet' %} <span class="muted small">(the outlet's standfirst)</span>{% endif %}</p>{% endif %}
+  <div class="lr-actions">{{ save_btn('longread', it.url, url=it.url, title=it.title, outlet=(sources[it.source_id].name if it.source_id and sources.get(it.source_id) else it.outlet), source_id=it.source_id) }}
+  {% if can_read(it.url, it.source_id) %}<a class="lr-go" href="{{ url_for('reader', url=it.url) }}">Full text</a>{% endif %}
   {% set rid = read_id(it.url) %}
   {% if rid in done %}<a class="lr-go" href="{{ url_for('long_read', rid=rid) }}">{{ 'Summary and cross-check →' if done[rid].built else 'Being read… →' }}</a>
   {% elif ai_ok %}<form method="post" action="{{ url_for('open_long_read') }}" class="lr-open"><input type="hidden" name="url" value="{{ it.url }}">
-    <button class="ghost tiny" title="{{ 'Read it in full through smry, then' if smry_on else '' }} Claude summarises it, keeps the data it relies on, and cross-checks it">Read &amp; cross-check</button></form>{% endif %}
+    <button class="ghost tiny" title="{{ 'Read it in full, then' if fulltext_on else '' }} Claude summarises it, keeps the data it relies on, and cross-checks it">Read &amp; cross-check</button></form>{% endif %}
+  </div>
 </li>
 {%- endmacro %}
 
@@ -42,7 +46,7 @@
   {% if lrs %}
   <div class="lr-list">
     <h3>Analysis and long reads <span class="muted small">· news, politics and the economy, last {{ lrs.days }} days</span></h3>
-    <p class="muted small">Pick one and press <b>Read &amp; cross-check</b>: {% if smry_on %}it is read in full through smry (paywalled outlets excepted), {% endif %}then Claude writes a summary, lists the data it relies on with who produced it, and checks it against other coverage, experts and official data.{% if not ai_ok %} Needs Claude: {{ ai_why }}{% endif %}</p>
+    <p class="muted small">Pick one and press <b>Read &amp; cross-check</b>: {% if fulltext_on %}it is read in full (paywalled outlets only with your subscription), {% endif %}then Claude writes a summary, lists the data it relies on with who produced it, and checks it against other coverage, experts and official data.{% if not ai_ok %} Needs Claude: {{ ai_why }}{% endif %}</p>
     {% if lrs.analysis is defined %}
     <div class="lr-cols">
       <div><h4>Analysis <span class="muted small">· explainers, columns, economic and data analysis</span></h4>
@@ -104,6 +108,6 @@
 <ul class="how">
   <li><b>Analysis and long reads</b> come from the last {{ lrs.days if lrs else 21 }} days: all pieces from analysis and long-form outlets, and pieces from daily outlets' analysis sections (FT Big Read, Martin Wolf, opinion, Le Monde Décodeurs and Idées…) or with analysis words in the headline. Sources: the outlets you marked <b>Long reads</b> on the Sources page, then, as <i>suggested</i>, other analysis and long-form outlets in your feeds, a Google News search of long-form outlets and think tanks, and the aggregators you turned on. A piece is kept if it is about news, politics or the economy and not from a culture or lifestyle section. <b>Analysis</b> holds explainers, columns and economic or data analysis (pieces citing data score higher); <b>Long reads</b> holds narrative, investigative and essay-length journalism (New Yorker, ProPublica, LRB, FT Big Read, aggregators…). Ranking: your outlets, signs of analysis, outlet reliability, link to today's stories, minus a little per day of age; then each section is spread across topics (economy, geopolitics, politics, society, climate, tech) with at most two pieces per outlet.</li>
   <li><b>The featured long read</b> is chosen from that list: the score rewards relevance to several of today's stories, signs of analysis, outlet reliability, recency and your long-read outlets. It is then cross-referenced with related coverage, experts' pieces, Wikipedia and World Bank data.</li>
-  <li><b>Read &amp; cross-check</b> sends the piece to smry for its full text (never for outlets in <code>smry.skip</code> or the built-in paywall list; for those Claude reads only the public page), gathers other coverage, experts' pieces, Wikipedia and World Bank data on its keywords, then Claude writes the summary, the data the piece relies on and the cross-check, citing every source.</li>
+  <li><b>Read &amp; cross-check</b> reads the piece in full from its page (for paywalled outlets only if you saved a subscription on the outlet's page; otherwise Claude reads only the public page), gathers other coverage, experts' pieces, Wikipedia and World Bank data on its keywords, then Claude writes the summary, the data the piece relies on and the cross-check, citing every source.</li>
 </ul></section>
 {% endblock %}

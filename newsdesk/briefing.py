@@ -493,7 +493,7 @@ def all_items(lrs):
     return (lrs.get("analysis") or []) + (lrs.get("long") or []) + (lrs.get("mine") or []) + (lrs.get("more") or [])
 
 
-def long_read_list(conn, cfg, srcs, cards, lr_ids, searched=(), agg_items=(), days=21, n_each=12, n_analysis=15):
+def long_read_list(conn, cfg, srcs, cards, lr_ids, searched=(), agg_items=(), days=14, n_each=12, n_analysis=15):
     """Possible reads on news and politics, in two sections: analysis and long reads.
 
     Candidates: pieces from the last `days` days from the outlets you marked "Long reads" on the

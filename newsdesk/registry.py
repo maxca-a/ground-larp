@@ -72,15 +72,16 @@ def sync_sources(conn, base_dir, cfg):
     for s in sources:
         conn.execute(
             """INSERT INTO sources (id, name, homepage, country, domains, ownership, reliability,
-                                    vetted, origin, first_seen, region, lean)
-               VALUES (?,?,?,?,?,?,?,1,'registry',?,?,?)
+                                    vetted, origin, first_seen, region, lean, language)
+               VALUES (?,?,?,?,?,?,?,1,'registry',?,?,?,?)
                ON CONFLICT(id) DO UPDATE SET name=excluded.name, homepage=excluded.homepage,
                  country=excluded.country, domains=excluded.domains, ownership=excluded.ownership,
                  reliability=excluded.reliability, vetted=1, origin='registry',
-                 region=excluded.region, lean=excluded.lean""",
+                 region=excluded.region, lean=excluded.lean, language=excluded.language""",
             (s["id"], s["name"], s.get("homepage"), s.get("country"),
              dumps(s.get("domains", [])), dumps(s.get("ownership", {})),
-             dumps(s.get("reliability", [])), now(), s.get("region"), dumps(s.get("lean") or {})))
+             dumps(s.get("reliability", [])), now(), s.get("region"), dumps(s.get("lean") or {}),
+             s.get("language", "en")))
         for feed in s.get("feeds", []):
             url = feed if isinstance(feed, str) else feed["url"]
             label = None if isinstance(feed, str) else feed.get("label")
@@ -134,8 +135,12 @@ def topic_keywords(topics):
 
 def topic_searches(cfg):
     """[(tab, query)] for tabs that bring in their own news through a search."""
-    return [(name, spec["search"]) for name, spec in (cfg.get("topics") or {}).items()
-            if isinstance(spec, dict) and spec.get("search")]
+    out = []
+    for name, spec in (cfg.get("topics") or {}).items():
+        search = spec.get("search") if isinstance(spec, dict) else None
+        for q in (search if isinstance(search, list) else [search] if search else []):
+            out.append((name, q))
+    return out
 
 
 def retag_articles(conn, cfg):

@@ -8,9 +8,9 @@ import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
-from flask import Flask, abort, g, redirect, render_template, request, url_for
+from flask import Flask, abort, g, has_request_context, jsonify, redirect, render_template, request, url_for
 
-from . import ai, briefing as bf, dashboard, retention, smry, xcheck, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
+from . import ai, briefing as bf, dashboard, diet, fulltext, profiles, retention, translate, xcheck, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
 from .db import connect, loads, now
 
 OWNERSHIP_LABELS = {
@@ -41,10 +41,14 @@ def create_app(base_dir, server_mode=False):
     cfg["server_mode"] = server_mode
     app = Flask(__name__)
     app.config["NEWSDESK"] = cfg
+    app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024      # cookie files are small
     app.jinja_env.globals["server_mode"] = server_mode
+    app.jinja_env.globals["lang_name"] = translate.name
     state = {"fetching": False, "last_run": None, "last_new": None}
 
     conn = connect(cfg["database"])
+    cfg["base_topics"] = cfg.get("topics") or {}            # config.yaml's tabs: the starting set
+    cfg["topics"] = profiles.union_topics(conn, cfg["base_topics"])   # everyone's tabs, for tagging
     registry.sync_sources(conn, base_dir, cfg)
     registry.sync_datasets(conn, base_dir)
     jn.sync(conn, base_dir)
@@ -69,9 +73,14 @@ def create_app(base_dir, server_mode=False):
         try:
             conn = connect(cfg["database"])
             registry.sync_sources(conn, base_dir, cfg)
-            state["last_new"] = fetcher.fetch_all(conn, cfg, log=lambda *_: None)
+            state["last_new"] = fetcher.fetch_all(conn, cfg, log=lambda *_: None,
+                                                  skip=profiles.excluded_by_all(conn))
+            try:                        # headlines in other languages, into English (offline)
+                translate.pending(conn, cfg, log=lambda *_: None)
+            except Exception as exc:    # a broken model must not stop the rest
+                app.logger.warning("translation failed: %s", exc)
             jn.sync(conn, base_dir)
-            jn.fetch_posts(conn, cfg)
+            jn.fetch_posts(conn, cfg, only=profiles.followed_by_anyone(conn))
             state["last_run"] = now()
             conn.close()
         finally:
@@ -141,7 +150,8 @@ def create_app(base_dir, server_mode=False):
         return f"{t:%b} {t.day}"
 
     app.jinja_env.globals.update(line_chart=charts.line_chart, bar_chart=charts.bar_chart,
-                                 lean_strip=charts.lean_strip)
+                                 lean_strip=charts.lean_strip,
+                                 can_read=lambda url, sid=None: fulltext.usable(url, sid, cfg))
 
     @app.template_filter("extract")
     def _extract(key, container):
@@ -169,12 +179,49 @@ def create_app(base_dir, server_mode=False):
     def _short(iso):
         return (iso or "")[:16].replace("T", " ")
 
+    # ---------- who is reading (profiles) ----------
+    OPEN_ENDPOINTS = {"static", "who", "who_pick", "who_create", "track"}
+
+    @app.before_request
+    def _who():
+        g.profile = None
+        if request.endpoint in (None, "static"):
+            return None
+        conn = db()
+        p = profiles.load(conn, request.cookies.get(profiles.COOKIE))
+        if p is None:
+            everyone = profiles.all_profiles(conn)
+            if len(everyone) == 1:           # one profile (the laptop): no need to ask, nor to
+                p = everyone[0]              # remember it (once a second exists, people get asked)
+            elif everyone and request.endpoint not in OPEN_ENDPOINTS:
+                return redirect(url_for("who", next=request.full_path))
+        g.profile = p
+        return None
+
+    def me():
+        """The current reader's profile, or None (no profiles yet, or a background job)."""
+        return g.get("profile") if has_request_context() else None
+
+    def my_topics():
+        p = me()
+        return p["topics"] if p else cfg["topics"]
+
+    def update_union(retag=True):
+        """Everyone's tabs changed: recompute what the fetcher tags and searches."""
+        conn = db()
+        cfg["topics"] = profiles.union_topics(conn, cfg["base_topics"])
+        registry.sync_sources(conn, base_dir, cfg)
+        if retag:
+            registry.retag_articles(conn, cfg)
+
     @app.context_processor
     def _ctx():
         d = datetime.now()
+        p = me()
         return {"state": state, "OWN": OWNERSHIP_LABELS, "INDEP": INDEPENDENCE,
                 "LIN": ratings.LIN, "ROBERTSON": ratings.ROBERTSON,
-                "topics_all": list(cfg.get("topics", {})),
+                "topics_all": list(my_topics()), "me": p,
+                "theme": (p or {}).get("theme"),
                 "today": f"{d:%A}, {d:%B} {d.day}, {d.year}"}
 
     def inclusion_of(d):
@@ -193,7 +240,12 @@ def create_app(base_dir, server_mode=False):
             return False, f"found by a search; reliability {rel['pc1']:.2f} is below your minimum {floor:.2f}"
         return True, f"found by a search; reliability {rel['pc1']:.2f} meets your minimum {floor:.2f}"
 
-    def source_map(conn):
+    def source_map(conn, household=False):
+        """Every outlet with its ratings and whether it is included: for the current reader, or
+        (in background jobs such as the shared briefing) included if any profile includes it."""
+        p = None if household else me()
+        everyone = profiles.all_profiles(conn) if p is None else []
+        subs = {r["source_id"]: dict(r) for r in conn.execute("SELECT * FROM subscriptions")}
         out = {}
         for r in conn.execute("SELECT * FROM sources"):
             d = dict(r)
@@ -203,7 +255,18 @@ def create_app(base_dir, server_mode=False):
             d["lean_manual"] = loads(r["lean"], {})
             d["scores"] = ratings.scores_for(base_dir, d["domains"])
             d["independence"] = d["ownership"].get("independence")
-            d["included"], d["inclusion_reason"] = inclusion_of(d)
+            d["subscription"] = subs.get(r["id"])
+            d["paywalled"] = fulltext.paywalled(cfg, r["id"])
+            if p is not None:
+                d["inclusion"] = p["inclusion"].get(r["id"], "auto")
+                d["included"], d["inclusion_reason"] = inclusion_of(d)
+            elif everyone:
+                votes = [inclusion_of(dict(d, inclusion=q["inclusion"].get(r["id"], "auto")))[0] for q in everyone]
+                d["inclusion"] = "auto"
+                d["included"] = any(votes)
+                d["inclusion_reason"] = f"included by {sum(votes)} of {len(votes)} readers"
+            else:
+                d["included"], d["inclusion_reason"] = inclusion_of(d)
             out[r["id"]] = d
         return out
 
@@ -237,7 +300,10 @@ def create_app(base_dir, server_mode=False):
         # Rank: stories covered by more distinct outlets first, then most recent.
         stories.sort(key=lambda st: (len(st["outlets"]), st["when"]), reverse=True)
         stories = stories[:150]
-        layout = front_page(stories, None if topic else list(cfg.get("topics", {})))
+        mine = list(my_topics())
+        for st in stories:                    # show only this reader's tabs on the cards
+            st["topics"] = [t for t in st["topics"] if t in mine]
+        layout = front_page(stories, None if topic else mine)
         return render_template("index.html", stories=stories, layout=layout, sources=srcs,
                                topic=topic, vetted_only=vetted_only, days=days, outlets=outlets,
                                hidden=hidden, total=len(rows))
@@ -288,6 +354,8 @@ def create_app(base_dir, server_mode=False):
                             (cid,)).fetchall()
         if not arts:
             abort(404)
+        if me():
+            profiles.record_read(conn, me()["id"], "story", cid=cid)
         srcs = source_map(conn)
         outlets = {a["source_id"] for a in arts}
         breakdown = {
@@ -305,8 +373,11 @@ def create_app(base_dir, server_mode=False):
         conn = db()
         a = conn.execute("SELECT * FROM articles WHERE id=?", (aid,)).fetchone() or abort(404)
         sb = story_brief_view(a["cluster_id"] or a["id"]) if a["cluster_id"] else None
-        return render_template("article.html", a=a, src=source_map(conn)[a["source_id"]],
-                               sb=sb, sources=source_map(conn))
+        srcs = source_map(conn)
+        lang = srcs[a["source_id"]].get("language")
+        return render_template("article.html", a=a, src=srcs[a["source_id"]], sb=sb, sources=srcs,
+                               can_read=fulltext.usable(a["url"], a["source_id"], cfg),
+                               untranslated=translate.wanted(cfg, lang) and not a["title_orig"])
 
     @app.route("/sources")
     def sources():
@@ -324,7 +395,7 @@ def create_app(base_dir, server_mode=False):
         srcs = [s_ for s_ in every
                 if (show == "all" or (show == "included" and s_["included"])
                     or (show == "excluded" and not s_["included"]) or (show == "independent" and s_["independence"] == "independent")
-                    or (show == "long_reads" and s_["id"] in lr_ids))
+                    or (show == "long_reads" and s_["id"] in lr_ids) or (show == "subscribed" and s_["subscription"]))
                 and (not region or s_["region"] == region)]
 
         def pc1(s_):
@@ -339,11 +410,13 @@ def create_app(base_dir, server_mode=False):
         tally = {"all": len(every), "included": sum(s_["included"] for s_ in every),
                  "excluded": sum(not s_["included"] for s_ in every),
                  "independent": sum(s_["independence"] == "independent" for s_ in every),
-                 "long_reads": sum(s_["id"] in lr_ids for s_ in every)}
+                 "long_reads": sum(s_["id"] in lr_ids for s_ in every),
+                 "subscribed": sum(bool(s_["subscription"]) for s_ in every)}
         return render_template("sources.html", srcs=srcs, feeds=feeds, counts=counts, lr_ids=lr_ids,
                                aggregators=bf.AGGREGATORS, agg_on=bf.aggregator_ids(cfg),
                                discovery=feeds.get(None, []), show=show, region=region, sort=sort,
-                               regions=regions, tally=tally, floor=cfg.get("min_reliability", 0.7))
+                               regions=regions, tally=tally, floor=cfg.get("min_reliability", 0.7),
+                               languages=translate.status(conn, cfg), tr_missing=translate.packages_missing())
 
     @app.post("/inclusion/<path:sid>")
     def set_inclusion(sid):
@@ -351,8 +424,16 @@ def create_app(base_dir, server_mode=False):
         if choice not in ("auto", "include", "exclude"):
             abort(400)
         conn = db()
-        conn.execute("UPDATE sources SET inclusion=? WHERE id=?", (choice, sid))
-        conn.commit()
+        p = me()
+        if p:                                 # your own choice; other readers keep theirs
+            if choice == "auto":
+                p["inclusion"].pop(sid, None)
+            else:
+                p["inclusion"][sid] = choice
+            profiles.save(conn, p)
+        else:
+            conn.execute("UPDATE sources SET inclusion=? WHERE id=?", (choice, sid))
+            conn.commit()
         return redirect(request.referrer or url_for("source", sid=sid))
 
     def reload_briefing_cfg():
@@ -386,7 +467,8 @@ def create_app(base_dir, server_mode=False):
         arts = conn.execute("SELECT * FROM articles WHERE source_id=? ORDER BY fetched DESC LIMIT 50",
                             (sid,)).fetchall()
         feeds = conn.execute("SELECT * FROM feeds WHERE source_id=?", (sid,)).fetchall()
-        return render_template("source.html", s=s, arts=arts, feeds=feeds, lr_ids=bf.long_read_ids(cfg))
+        return render_template("source.html", s=s, arts=arts, feeds=feeds, lr_ids=bf.long_read_ids(cfg),
+                               sub=fulltext.subscription(conn, sid), sub_msg=request.args.get("sub_msg"))
 
     @app.route("/data")
     def datasets():
@@ -485,11 +567,10 @@ def create_app(base_dir, server_mode=False):
     # ---------- tabs (writes config.yaml) ----------
     def reload_tabs(fetch_tab=None):
         fresh = registry.load_config(base_dir)
-        cfg["topics"] = fresh.get("topics", {})
+        cfg["base_topics"] = fresh.get("topics", {})
         cfg["discovery"] = fresh.get("discovery", cfg.get("discovery"))
         conn = db()
-        registry.sync_sources(conn, base_dir, cfg)
-        registry.retag_articles(conn, cfg)
+        update_union()
         if fetch_tab:   # fill a new or changed tab right away instead of waiting for the next fetch
             feeds = conn.execute("SELECT * FROM feeds WHERE topic=?", (fetch_tab,)).fetchall()
 
@@ -510,8 +591,14 @@ def create_app(base_dir, server_mode=False):
             form = request.form
             keywords = [k.strip() for k in form.get("keywords", "").split(",") if k.strip()]
             try:
-                name = editor.save_tab(base_dir, form.get("original") or None, form.get("name"),
-                                       keywords, form.get("search", "").strip())
+                if me():                      # your own tabs
+                    p = me()
+                    name = profiles.save_tab(p, form.get("original") or None, form.get("name"),
+                                             keywords, form.get("search", "").strip())
+                    profiles.save(db(), p)
+                else:                         # no profiles yet: config.yaml's tabs
+                    name = editor.save_tab(base_dir, form.get("original") or None, form.get("name"),
+                                           keywords, form.get("search", "").strip())
                 reload_tabs(fetch_tab=name)
                 return redirect(url_for("index", topic=name))
             except ValueError as exc:
@@ -522,7 +609,7 @@ def create_app(base_dir, server_mode=False):
             counts.update(loads(t, []))
         tab_feeds = {f["topic"]: f for f in conn.execute("SELECT * FROM feeds WHERE topic IS NOT NULL")}
         rows = []
-        for name, spec in (cfg.get("topics") or {}).items():
+        for name, spec in (my_topics() or {}).items():
             rows.append({"name": name, "keywords": registry.topic_keywords({name: spec})[name],
                          "search": spec.get("search", "") if isinstance(spec, dict) else "",
                          "count": counts.get(name, 0), "feed": tab_feeds.get(name)})
@@ -530,13 +617,22 @@ def create_app(base_dir, server_mode=False):
 
     @app.post("/tabs/<name>/delete")
     def delete_tab(name):
-        editor.delete_tab(base_dir, name)
+        if me():
+            profiles.delete_tab(me(), name)
+            profiles.save(db(), me())
+        else:
+            editor.delete_tab(base_dir, name)
         reload_tabs()
         return redirect(url_for("tabs"))
 
     @app.post("/tabs/<name>/move")
     def move_tab(name):
-        editor.move_tab(base_dir, name, -1 if request.form.get("dir") == "left" else 1)
+        step = -1 if request.form.get("dir") == "left" else 1
+        if me():
+            profiles.move_tab(me(), name, step)
+            profiles.save(db(), me())
+        else:
+            editor.move_tab(base_dir, name, step)
         reload_tabs()
         return redirect(url_for("tabs"))
 
@@ -549,7 +645,7 @@ def create_app(base_dir, server_mode=False):
                             "ORDER BY published DESC LIMIT 20", (p["id"],)).fetchall()
         arts = jn.author_articles(conn, p["name"])
         tp = jn.talking_points([x["text"] for x in posts[:40]] + [x["text"] for x in subs[:10]]
-                               + [a["title"] for a in arts], cfg.get("topics"))
+                               + [a["title"] for a in arts], my_topics())
         p.setdefault("lean", {})
         return {"p": p, "outlet": srcs.get(p.get("outlet")), "posts": posts[:n_posts] if n_posts else posts,
                 "substack": subs[:2] if n_posts else subs,
@@ -563,11 +659,33 @@ def create_app(base_dir, server_mode=False):
         jn.ensure_schema(conn)
         srcs = source_map(conn)
         beat = request.args.get("beat", "")
-        people = [person_view(conn, r, srcs) for r in conn.execute("SELECT * FROM journalists")]
+        follows = (me() or {}).get("following")
+        people = [person_view(conn, r, srcs) for r in conn.execute("SELECT * FROM journalists")
+                  if follows is None or r["id"] in follows]
         if beat:
             people = [x for x in people if beat in x["talk"]["tabs"] or beat.lower() in (x["p"].get("beat") or "").lower()]
         people.sort(key=lambda x: (x["posts"][0]["published"] or "") if x["posts"] else "", reverse=True)
-        return render_template("journalists.html", people=people, beat=beat)
+        others = []
+        if follows is not None:               # people others follow, to pick from
+            others = [json.loads(r["data"]) for r in conn.execute("SELECT * FROM journalists")
+                      if r["id"] not in follows]
+        return render_template("journalists.html", people=people, beat=beat, others=others)
+
+    def follow(jid, on):
+        p = me()
+        if not p:
+            return
+        conn = db()
+        if p["following"] is None:            # following everyone so far: make it an explicit list
+            p["following"] = [r["id"] for r in conn.execute("SELECT id FROM journalists")]
+        ids = [x for x in p["following"] if x != jid]
+        p["following"] = ids + [jid] if on else ids
+        profiles.save(conn, p)
+
+    @app.post("/follow/<jid>")
+    def follow_journalist(jid):
+        follow(jid, request.form.get("on") == "1")
+        return redirect(request.referrer or url_for("journalists"))
 
     @app.route("/journalist/<jid>")
     def journalist(jid):
@@ -621,6 +739,8 @@ def create_app(base_dir, server_mode=False):
                 jid = editor.save_journalist(base_dir, None, form)
             except ValueError as exc:
                 return journalist_form(None, form, str(exc)), 400
+            if me() and me()["following"] is not None:
+                follow(jid, True)
             refresh_people()
             return redirect(url_for("journalist", jid=jid))
         return journalist_form(None, {"lean": {}})
@@ -642,8 +762,15 @@ def create_app(base_dir, server_mode=False):
 
     @app.post("/remove/journalist/<jid>")
     def remove_journalist(jid):
+        """With profiles: stop following; the person is deleted once nobody follows them."""
+        conn = db()
+        if me():
+            follow(jid, False)
+            still = profiles.followed_by_anyone(conn)
+            if still is None or jid in still:
+                return redirect(url_for("journalists"))
         editor.delete_journalist(base_dir, jid)
-        jn.sync(db(), base_dir)
+        jn.sync(conn, base_dir)
         return redirect(url_for("journalists"))
 
     # ---------- daily briefing ----------
@@ -693,10 +820,10 @@ def create_app(base_dir, server_mode=False):
                 auto = (cfg.get("ai") or {}).get("briefing_auto", True)
                 if write and auto and ai.available(cfg)[0]:
                     texts = {}
-                    if smry.enabled(cfg):
+                    if fulltext.enabled(cfg):
                         building[day] = "reading"
-                        texts = smry.enrich(c, cfg, b, srcs, log=lambda m: print(m, flush=True))
-                        b["smry"] = {"read": sum(1 for k in texts if k != "long_read"),
+                        texts = fulltext.enrich(c, cfg, b, srcs, log=lambda m: print(m, flush=True))
+                        b["fulltext"] = {"read": sum(1 for k in texts if k != "long_read"),
                                      "stories": sum(len(b["sections"][k][:7]) for k, _ in bf.SECTIONS)}
                         bf.save(c, b)
                     building[day] = "writing"
@@ -785,7 +912,7 @@ def create_app(base_dir, server_mode=False):
     def start_read(rid):
         if read_jobs.get(rid):
             return
-        read_jobs[rid] = "reading" if smry.enabled(cfg) else "searching"
+        read_jobs[rid] = "reading" if fulltext.enabled(cfg) else "searching"
 
         def job():
             c = connect(cfg["database"])
@@ -796,16 +923,16 @@ def create_app(base_dir, server_mode=False):
                 it = d["item"]
                 srcs = source_map(c)
                 text, note = None, ""
-                if not smry.enabled(cfg):
-                    note = "smry is off (no SMRY_API_KEY), so the full text was not read."
-                elif not smry.usable(it["url"], it.get("source_id"), cfg) or not smry.usable(
-                        it["url"], registry.domain_of(it["url"]), cfg):
-                    note = (f"{it.get('outlet') or 'This outlet'} is paywalled, so it is not sent to smry "
-                            "(smry.skip in config.yaml). Claude read only what is public, plus searches.")
+                sid = it.get("source_id") or fetcher.source_for_domain(c, registry.domain_of(it["url"]))
+                if not fulltext.enabled(cfg):
+                    note = "Full texts are off (fulltext.enabled in config.yaml)."
+                elif not fulltext.usable(it["url"], sid, cfg):
+                    note = (f"{it.get('outlet') or 'This outlet'} is paywalled and you have no subscription saved "
+                            "for it, so Claude read only what is public, plus searches.")
                 else:
-                    r = smry.read(c, cfg, it["url"], 8000)
+                    r = fulltext.read(c, cfg, it["url"], sid, 6000)
                     if r.get("error"):
-                        note = f"smry could not read it: {r['error']}."
+                        note = f"The full text could not be read: {r['error']}."
                     else:
                         text = r["text"]
                 d["full_text"], d["read_note"], d["words"] = bool(text), note, len((text or "").split())
@@ -844,7 +971,7 @@ def create_app(base_dir, server_mode=False):
         ok, why = ai.available(cfg)
         return render_template("longreads.html", b=b, lrs=lrs, sources=source_map(conn), done=done,
                                read_id=read_id, recent=recent, ai_ok=ok, ai_why=why,
-                               status=building.get(day), smry_on=smry.enabled(cfg))
+                               status=building.get(day), fulltext_on=fulltext.enabled(cfg))
 
     @app.post("/long-reads/open")
     def open_long_read():
@@ -886,7 +1013,7 @@ def create_app(base_dir, server_mode=False):
         start_read(rid)
         return redirect(url_for("long_read", rid=rid))
 
-    # ---------- one story: summary and cross-check (smry + Claude) ----------
+    # ---------- one story: summary and cross-check (full texts + Claude or the script) ----------
     story_jobs = {}
 
     def story_brief_schema(conn):
@@ -911,11 +1038,12 @@ def create_app(base_dir, server_mode=False):
                           "outlet": src.get("name", a["source_id"]), "title": a["title"], "summary": a["summary"] or "",
                           "reliability": f"{rel(a):.2f}" if rel(a) else "unrated", "lean": lean})
         chosen, leans = [], set()
-        for it in items:          # first pass: one per lean
-            if len(chosen) < max_read and it["lean"] not in leans and smry.usable(it["url"], it["source_id"], cfg):
+        order = sorted(items, key=lambda it: not fulltext.subscribed(cfg, it["source_id"]))   # your subscriptions first
+        for it in order:          # first pass: one per lean
+            if len(chosen) < max_read and it["lean"] not in leans and fulltext.usable(it["url"], it["source_id"], cfg):
                 chosen.append(it); leans.add(it["lean"])
-        for it in items:          # then fill up
-            if len(chosen) < max_read and it not in chosen and smry.usable(it["url"], it["source_id"], cfg):
+        for it in order:          # then fill up
+            if len(chosen) < max_read and it not in chosen and fulltext.usable(it["url"], it["source_id"], cfg):
                 chosen.append(it)
         return items[:12], chosen
 
@@ -932,9 +1060,9 @@ def create_app(base_dir, server_mode=False):
                 arts = c.execute("SELECT * FROM articles WHERE cluster_id=? ORDER BY published", (cid,)).fetchall()
                 srcs = source_map(c)
                 items, to_read = pick_items(arts, srcs)
-                if smry.enabled(cfg):
+                if fulltext.enabled(cfg):
                     for it in to_read:
-                        r = smry.read(c, cfg, it["url"], 2500)
+                        r = fulltext.read(c, cfg, it["url"], it["source_id"], 2000)
                         if not r.get("error"):
                             it["text"] = r["text"]
                             it["read"] = True
@@ -962,7 +1090,7 @@ def create_app(base_dir, server_mode=False):
             start_story_brief(cid, use_ai=ok and (cfg.get("ai") or {}).get("story_auto", True))
         return {"data": json.loads(row["data"]) if row else None, "built": row["built"] if row else None,
                 "status": story_jobs.get(cid), "ai_ok": ok, "ai_why": why, "cid": cid,
-                "smry_on": smry.enabled(cfg)}
+                "fulltext_on": fulltext.enabled(cfg)}
 
     @app.route("/story/<int:cid>/brief")
     def story_brief(cid):
@@ -1035,5 +1163,220 @@ def create_app(base_dir, server_mode=False):
     def refresh_data():
         threading.Thread(target=run_data_refresh, kwargs={"everything": True}, daemon=True).start()
         return redirect(url_for("datasets"))
+
+    # ---------- profiles: "Who's reading?" ----------
+    def safe_next(nxt):
+        return nxt if nxt and nxt.startswith("/") and not nxt.startswith("//") else url_for("index")
+
+    @app.route("/who")
+    def who():
+        conn = db()
+        return render_template("who.html", everyone=profiles.all_profiles(conn), nxt=request.args.get("next", ""),
+                               error=request.args.get("error"))
+
+    @app.post("/who/pick/<pid>")
+    def who_pick(pid):
+        if not profiles.load(db(), pid):
+            abort(404)
+        resp = redirect(safe_next(request.form.get("next")))
+        resp.set_cookie(profiles.COOKIE, pid, max_age=400 * 24 * 3600, samesite="Lax", httponly=True)
+        return resp
+
+    @app.post("/who/create")
+    def who_create():
+        conn = db()
+        try:
+            pid = profiles.create(conn, request.form.get("name"), cfg["base_topics"],
+                                  copy_from=request.form.get("copy_from") or None)
+        except ValueError as exc:
+            return redirect(url_for("who", error=str(exc)))
+        update_union()
+        resp = redirect(safe_next(request.form.get("next")))
+        resp.set_cookie(profiles.COOKIE, pid, max_age=400 * 24 * 3600, samesite="Lax", httponly=True)
+        return resp
+
+    @app.post("/who/rename/<pid>")
+    def who_rename(pid):
+        conn = db()
+        p = profiles.load(conn, pid) or abort(404)
+        name = (request.form.get("name") or "").strip()[:40]
+        if name:
+            p["name"] = name
+            profiles.save(conn, p)
+        return redirect(url_for("who"))
+
+    @app.post("/who/delete/<pid>")
+    def who_delete(pid):
+        conn = db()
+        profiles.delete(conn, pid)
+        update_union()
+        resp = redirect(url_for("who"))
+        if request.cookies.get(profiles.COOKIE) == pid:
+            resp.delete_cookie(profiles.COOKIE)
+        return resp
+
+    @app.post("/profile/theme")
+    def set_theme():
+        p = me()
+        theme = request.form.get("theme")
+        if p and theme in profiles.THEMES:
+            p["theme"] = theme
+            profiles.save(db(), p)
+        return ("", 204)
+
+    # ---------- saved stories, articles and long reads ----------
+    @app.template_global()
+    def is_saved(kind, key):
+        p = me()
+        if not p:
+            return False
+        if "saved_keys" not in g:
+            g.saved_keys = profiles.saved_keys(db(), p["id"])
+        return (kind, key) in g.saved_keys
+
+    @app.post("/save")
+    def save_item():
+        p = me()
+        if not p:
+            return redirect(url_for("who", next=request.referrer or "/"))
+        conn = db()
+        f = request.form
+        kind = f.get("kind")
+        if kind not in ("story", "article", "longread"):
+            abort(400)
+        aid = int(f["article_id"]) if f.get("article_id", "").isdigit() else None
+        cid = int(f["cid"]) if f.get("cid", "").isdigit() else None
+        url, title, outlet, sid = f.get("url"), f.get("title"), f.get("outlet"), f.get("source_id")
+        if kind == "article":
+            a = conn.execute("SELECT * FROM articles WHERE id=?", (aid,)).fetchone() or abort(404)
+            url, title, sid, cid = a["url"], a["title"], a["source_id"], a["cluster_id"]
+        elif kind == "story":
+            a = conn.execute("SELECT * FROM articles WHERE cluster_id=? ORDER BY published LIMIT 1",
+                             (cid,)).fetchone() or abort(404)
+            title, url = title or a["title"], url_for("story", cid=cid)
+        elif not (url or "").startswith("http"):
+            abort(400)
+        where = {"story": ("cid", cid), "article": ("article_id", aid), "longread": ("url", url)}[kind]
+        old = conn.execute(f"SELECT id FROM saved WHERE profile=? AND kind=? AND {where[0]}=?",
+                           (p["id"], kind, where[1])).fetchone()
+        if old:                                   # pressing it again removes it
+            conn.execute("DELETE FROM saved WHERE id=?", (old["id"],))
+        else:
+            outlet = outlet or ((source_map(conn).get(sid) or {}).get("name") if sid else None)
+            conn.execute("INSERT INTO saved (profile, kind, article_id, cid, url, title, outlet, source_id, created) "
+                         "VALUES (?,?,?,?,?,?,?,?,?)", (p["id"], kind, aid, cid, url, title, outlet, sid, now()))
+        conn.commit()
+        return redirect(request.referrer or url_for("saved"))
+
+    @app.route("/saved")
+    def saved():
+        p = me()
+        if not p:
+            return redirect(url_for("who", next="/saved"))
+        conn = db()
+        rows = conn.execute("SELECT * FROM saved WHERE profile=? ORDER BY created DESC", (p["id"],)).fetchall()
+        texts = {r["url"] for r in conn.execute("SELECT url FROM fulltext_cache WHERE text IS NOT NULL")}
+        groups = {"story": [], "article": [], "longread": []}
+        for r in rows:
+            groups[r["kind"]].append(dict(r, has_text=r["url"] in texts))
+        return render_template("saved.html", groups=groups)
+
+    # ---------- reading history (for "My news") ----------
+    @app.post("/track")
+    def track():
+        """A click on an outlet's link: recorded for the reader's own "My news" page."""
+        p = me()
+        url = ((request.get_json(silent=True) or {}).get("url") or request.form.get("url") or "")[:2000]
+        if p and url.startswith("http"):
+            conn = db()
+            a = conn.execute("SELECT id, cluster_id, source_id FROM articles WHERE url=?", (url,)).fetchone()
+            if a:
+                profiles.record_read(conn, p["id"], "article", a["id"], a["cluster_id"], a["source_id"], url)
+            else:
+                sid = fetcher.source_for_domain(conn, registry.domain_of(url))
+                if sid:
+                    profiles.record_read(conn, p["id"], "article", None, None, sid, url)
+        return ("", 204)
+
+    @app.route("/me")
+    def my_news():
+        p = me()
+        if not p:
+            return redirect(url_for("who", next="/me"))
+        conn = db()
+        days = max(7, min(int(request.args.get("days", 30) or 30), 90))
+        return render_template("me.html", d=diet.build(conn, cfg, p, source_map(conn), days), days=days)
+
+    # ---------- full texts: the in-app reader and subscriptions ----------
+    def reader_page(url, sid, title=None, back=None):
+        conn = db()
+        r = fulltext.read(conn, cfg, url, sid)
+        src = source_map(conn).get(sid) if sid else None
+        if not r.get("error") and me():
+            a = conn.execute("SELECT id, cluster_id FROM articles WHERE url=?", (url,)).fetchone()
+            profiles.record_read(conn, me()["id"], "fulltext", a["id"] if a else None,
+                                 a["cluster_id"] if a else None, sid, url)
+        lang = (src or {}).get("language")
+        tr = {"lang": lang, "wanted": translate.wanted(cfg, lang), "orig": request.args.get("orig") == "1"}
+        if tr["wanted"] and not r.get("error") and not tr["orig"]:
+            english = translate.full_text(conn, cfg, r.get("text"), lang)
+            if english:
+                r = dict(r, text=english)
+                tr["done"] = True
+        paras = [x.strip() for x in (r.get("text") or "").split("\n") if x.strip()]
+        if len(paras) <= 2 and (r.get("words") or 0) > 200:     # one block of text: break it every 4 sentences
+            sents = re.split(r"(?<=[.!?…”\"])\s+(?=[A-Z“\"])", " ".join(paras))
+            paras = [" ".join(sents[i:i + 4]) for i in range(0, len(sents), 4)]
+        return render_template("reader.html", r=r, paras=paras, url=url, src=src, tr=tr,
+                               title=(title if tr.get("done") else None) or r.get("title") or title, back=back)
+
+    @app.route("/article/<int:aid>/read")
+    def read_article(aid):
+        a = db().execute("SELECT * FROM articles WHERE id=?", (aid,)).fetchone() or abort(404)
+        return reader_page(a["url"], a["source_id"], a["title"], url_for("article", aid=aid))
+
+    @app.route("/reader")
+    def reader():
+        """Full text of a long read or saved piece. Only for pages newsdesk already knows about."""
+        url = request.args.get("url", "")
+        conn = db()
+        known = conn.execute("SELECT source_id, title FROM articles WHERE url=? UNION ALL "
+                             "SELECT source_id, title FROM saved WHERE url=? UNION ALL "
+                             "SELECT source_id, title FROM fulltext_cache WHERE url=?", (url, url, url)).fetchone()
+        if not known:
+            b, lrs = todays_list(conn)
+            item = next((it for it in bf.all_items(lrs or {}) if it.get("url") == url), None) if lrs else None
+            if not item:
+                abort(404)
+            known = {"source_id": item.get("source_id"), "title": item.get("title")}
+        sid = known["source_id"] or fetcher.source_for_domain(conn, registry.domain_of(url))
+        return reader_page(url, sid, known["title"], request.referrer)
+
+    @app.post("/source/<path:sid>/subscription")
+    def add_subscription(sid):
+        conn = db()
+        s = source_map(conn).get(sid) or abort(404)
+        f = request.files.get("cookies")
+        raw = f.read() if f else (request.form.get("cookies_text") or "").encode()
+        if not raw.strip():
+            return redirect(url_for("source", sid=sid, sub_msg="Choose the exported cookies file first.") + "#subscription")
+        ok, msg = fulltext.add_subscription(conn, cfg, sid, s["domains"], raw, (me() or {}).get("name"))
+        if ok:
+            status, note = fulltext.check_subscription(conn, cfg, sid)
+            msg += " " + note
+        return redirect(url_for("source", sid=sid, sub_msg=msg) + "#subscription")
+
+    @app.post("/source/<path:sid>/subscription/check")
+    def check_subscription(sid):
+        conn = db()
+        source_map(conn).get(sid) or abort(404)
+        _, note = fulltext.check_subscription(conn, cfg, sid)
+        return redirect(url_for("source", sid=sid, sub_msg=note) + "#subscription")
+
+    @app.post("/source/<path:sid>/subscription/remove")
+    def remove_subscription(sid):
+        fulltext.remove_subscription(db(), cfg, sid)
+        return redirect(url_for("source", sid=sid, sub_msg="Subscription removed; its saved cookies are deleted.")
+                        + "#subscription")
 
     return app

@@ -521,7 +521,7 @@ class NewsdeskTest(unittest.TestCase):
 
     def test_retention(self):
         from datetime import datetime, timedelta, timezone
-        from newsdesk import retention, smry
+        from newsdesk import retention
         fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
         def ago(d):
             return (datetime.now(timezone.utc) - timedelta(days=d)).replace(microsecond=0).isoformat()
@@ -531,8 +531,13 @@ class NewsdeskTest(unittest.TestCase):
         c.execute("UPDATE articles SET published=? WHERE id IN (?,?)", (ago(200), old_id, cited))
         c.execute("UPDATE articles SET published=? WHERE id NOT IN (?,?)", (ago(1), old_id, cited))
         c.execute("INSERT INTO claims (text, article_id, created) VALUES ('x', ?, ?)", (cited, ago(200)))
-        c.executescript(smry.SCHEMA)
-        c.execute("INSERT INTO smry_cache (url, fetched) VALUES ('u-old', ?), ('u-new', ?)", (ago(40), ago(2)))
+        c.execute("INSERT INTO fulltext_cache (url, fetched) VALUES ('u-old', ?), ('u-new', ?), ('u-kept', ?)",
+                  (ago(20), ago(2), ago(20)))
+        c.execute("INSERT INTO saved (profile, kind, url, created) VALUES ('p', 'longread', 'u-kept', ?)", (ago(20),))
+        # a saved story keeps its articles, however old
+        saved_story = c.execute("SELECT cluster_id FROM articles WHERE id NOT IN (?,?) LIMIT 1", (old_id, cited)).fetchone()[0]
+        c.execute("UPDATE articles SET published=? WHERE cluster_id=?", (ago(300), saved_story))
+        c.execute("INSERT INTO saved (profile, kind, cid, created) VALUES ('p', 'story', ?, ?)", (saved_story, ago(1)))
         c.executescript("CREATE TABLE IF NOT EXISTS story_briefs (cid INTEGER PRIMARY KEY, built TEXT, data TEXT)")
         c.execute("INSERT INTO story_briefs VALUES (999999, ?, '{}')", (ago(1),))      # its story is gone
         from newsdesk import briefing
@@ -541,15 +546,182 @@ class NewsdeskTest(unittest.TestCase):
                   (ago(100)[:10], ago(100), ago(3)[:10], ago(3)))
         c.commit()
         res = retention.prune(c, {"retention": {}})                        # the defaults
-        self.assertEqual((res["articles"], res["smry_cache"], res["briefings"], res["story_briefs"]), (1, 1, 1, 1))
+        self.assertEqual((res["articles"], res["fulltext"], res["briefings"], res["story_briefs"]), (1, 1, 1, 1))
+        self.assertTrue(c.execute("SELECT 1 FROM articles WHERE cluster_id=?", (saved_story,)).fetchone())
         ids = {r[0] for r in c.execute("SELECT id FROM articles")}
         self.assertNotIn(old_id, ids)
         self.assertIn(cited, ids)                                          # a claim cites it
-        self.assertEqual(c.execute("SELECT url FROM smry_cache").fetchall()[0][0], "u-new")
+        self.assertEqual({r[0] for r in c.execute("SELECT url FROM fulltext_cache")}, {"u-new", "u-kept"})
         # Items already past the window are not fetched back in
-        self.assertTrue(retention.too_old({"retention": {}}, "articles", ago(120)))
+        self.assertTrue(retention.too_old({"retention": {}}, "articles", ago(20)))
         self.assertFalse(retention.too_old({"retention": {}}, "articles", ago(10)))
         self.assertFalse(retention.too_old({"retention": {"articles": 0}}, "articles", ago(5000)))
+
+    def test_fulltext_and_subscriptions(self):
+        from unittest import mock
+        from newsdesk import fulltext
+        body = " ".join(["The minister said the plan would cost 3 billion euros over five years."] * 30)
+        page_ld = ('<html><head><meta property="og:title" content="Plan costs"><script type="application/ld+json">'
+                   + json.dumps({"@context": "https://schema.org", "@graph": [{"@type": "NewsArticle", "articleBody": body}]})
+                   + '</script></head><body><p>Subscribe now</p></body></html>')
+        self.assertEqual(fulltext.extract(page_ld), body)
+        paras = "".join(f"<p>Paragraph {i} explains what happened in some detail, with names and numbers.</p>" for i in range(40))
+        page_p = f"<html><body><nav><p>Home News Sport and other links here</p></nav><article><h2>Background</h2>{paras}</article></body></html>"
+        text = fulltext.extract(page_p)
+        self.assertIn("## Background", text)
+        self.assertNotIn("Home News Sport", text)
+        # cookies: only the outlet's own are kept, both export formats
+        netscape = ("# Netscape HTTP Cookie File\n.economist.com\tTRUE\t/\tTRUE\t1893456000\tsession\tabc\n"
+                    "#HttpOnly_.economist.com\tTRUE\t/\tTRUE\t0\tauth\txyz\n.google.com\tTRUE\t/\tTRUE\t0\tNID\tzzz\n")
+        self.assertEqual(len(fulltext.parse_cookies(netscape)), 3)
+        self.assertEqual(fulltext.parse_cookies(json.dumps([{"name": "a", "value": "1", "domain": ".x.com"}]))[0]["name"], "a")
+        cfg = dict(self.cfg)
+        self.assertFalse(fulltext.usable("https://www.economist.com/a", "economist", cfg))    # paywalled
+        self.assertTrue(fulltext.usable("https://www.bbc.co.uk/news/a", "bbc-news", cfg))     # free
+        ok, msg = fulltext.add_subscription(self.conn, cfg, "economist", ["economist.com"], netscape.encode(), "Max")
+        self.assertTrue(ok, msg)
+        self.assertIn("ignored 1", msg)
+        with open(fulltext.sub_path(cfg, "economist")) as fh:
+            stored = json.load(fh)
+        self.assertEqual({c["name"] for c in stored}, {"session", "auth"})
+        self.assertEqual(oct(os.stat(fulltext.sub_path(cfg, "economist")).st_mode & 0o777), "0o660")
+        self.assertTrue(fulltext.usable("https://www.economist.com/a", "economist", cfg))
+        seen = {}
+        def get(url, sub):
+            seen[url] = sub
+            return page_ld
+        self.conn.execute("INSERT INTO sources (id, name, domains, first_seen) VALUES ('economist', 'The Economist', '[\"economist.com\"]', 'x') "
+                          "ON CONFLICT(id) DO NOTHING")
+        self.conn.execute("INSERT INTO articles (url, title, fetched, source_id, published) VALUES "
+                          "('https://www.economist.com/a', 'A', '2026-01-01', 'economist', '2026-01-01')")
+        status, note = fulltext.check_subscription(self.conn, cfg, "economist", getter=get)
+        self.assertEqual(status, "ok", note)
+        self.assertTrue(seen["https://www.economist.com/a"])          # read with the login
+        r = fulltext.read(self.conn, cfg, "https://www.economist.com/a", "economist")
+        self.assertTrue(r["cached"])
+        # a teaser is not taken for the article
+        self.assertIn("only", fulltext.read(self.conn, cfg, "https://www.bbc.co.uk/x", "bbc-news",
+                                            getter=lambda u, s: "<p>Short.</p>")["error"])
+        # the request really carries the cookies
+        resp = mock.Mock(text=page_p, status_code=200)
+        resp.raise_for_status = lambda: None
+        with mock.patch.object(fulltext.requests, "get", return_value=resp) as g:
+            fulltext.read(self.conn, cfg, "https://www.economist.com/b", "economist")
+            self.assertEqual(g.call_args.kwargs["cookies"].get("session"), "abc")
+        fulltext.remove_subscription(self.conn, cfg, "economist")
+        self.assertFalse(os.path.exists(fulltext.sub_path(cfg, "economist")))
+        self.assertFalse(fulltext.usable("https://www.economist.com/a", "economist", cfg))
+
+    def test_translation(self):
+        """Foreign-language headlines are translated after the fetch and regrouped on English words."""
+        from unittest import mock
+        from newsdesk import translate
+        c = self.conn
+        self.assertEqual(c.execute("SELECT language FROM sources WHERE id='ciper'").fetchone()[0], "es")
+        self.assertEqual(c.execute("SELECT language FROM sources WHERE id='bbc-news'").fetchone()[0], "en")
+        self.assertTrue(translate.wanted(self.cfg, "es"))
+        self.assertFalse(translate.wanted(self.cfg, "fr"))          # kept as published (config.yaml)
+        feed = c.execute("SELECT url FROM feeds WHERE source_id='ciper'").fetchone()[0]
+        c.execute("INSERT INTO articles (url, title, summary, published, fetched, source_id, via_feed, topics, title_tokens) "
+                  "VALUES ('https://bbc/x', 'Chile votes in presidential runoff election', '', '2026-12-08T10:00:00+00:00', "
+                  "'2026-12-08T10:00:00+00:00', 'bbc-news', 'f', '[]', 'chile votes presidential runoff election')")
+        c.execute("UPDATE articles SET cluster_id=id")
+        c.execute("INSERT INTO articles (url, title, summary, published, fetched, source_id, via_feed, topics, title_tokens) "
+                  "VALUES ('https://ciper/y', 'Chile vota en la segunda vuelta presidencial', 'Resumen', "
+                  "'2026-12-08T11:00:00+00:00', '2026-12-08T11:00:00+00:00', 'ciper', ?, '[]', 'chile vota segunda vuelta presidencial')", (feed,))
+        c.execute("UPDATE articles SET cluster_id=id WHERE cluster_id IS NULL")
+        # nothing installed: nothing happens
+        self.assertEqual(translate.pending(c, self.cfg, log=lambda *_: None), 0)
+        fake = {"Chile vota en la segunda vuelta presidencial": "Chile votes in presidential runoff election",
+                "Resumen": "Summary"}
+        with mock.patch.object(translate, "packages_missing", return_value=[]), \
+             mock.patch.object(translate, "installed", return_value=["es"]), \
+             mock.patch.object(translate, "translate_many", side_effect=lambda cfg, texts, lang: [fake.get(t, t) for t in texts]):
+            self.assertEqual(translate.pending(c, self.cfg, log=lambda *_: None), 1)
+            self.assertEqual(translate.pending(c, self.cfg, log=lambda *_: None), 0)     # done once
+        a = c.execute("SELECT * FROM articles WHERE url='https://ciper/y'").fetchone()
+        b = c.execute("SELECT * FROM articles WHERE url='https://bbc/x'").fetchone()
+        self.assertEqual((a["title"], a["title_orig"], a["summary"], a["summary_orig"]),
+                         ("Chile votes in presidential runoff election", "Chile vota en la segunda vuelta presidencial",
+                          "Summary", "Resumen"))
+        self.assertEqual(a["cluster_id"], b["cluster_id"])          # now in the same story as the BBC piece
+        st = {l["lang"]: l for l in translate.status(c, self.cfg)}
+        self.assertTrue(st["fr"]["keep"] and not st["es"]["keep"])
+        self.assertEqual(translate._sentences("Uno. Dos! Tres"), ["Uno.", "Dos!", "Tres"])
+        # the article page says it was translated
+        app = create_app(self.dir)
+        html = app.test_client().get(f"/article/{a['id']}").get_data(as_text=True)
+        self.assertIn("translated from Spanish", html)
+        self.assertIn("Chile vota en la segunda vuelta", html)
+
+    def test_profiles(self):
+        from unittest import mock
+        from newsdesk import fulltext, profiles
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        app = create_app(self.dir)
+        app.config["NEWSDESK_GETTER"] = fake_getter
+        max_c, sam_c, anon = app.test_client(), app.test_client(), app.test_client()
+        self.assertEqual(anon.get("/").status_code, 200)                    # no profiles yet: open to all
+        self.assertIn("/who", anon.get("/saved").headers["Location"])
+        r = max_c.post("/who/create", data={"name": "Max"})
+        self.assertIn("gl_profile=max", r.headers["Set-Cookie"])
+        self.assertEqual(anon.get("/").status_code, 200)                    # one profile: used without asking
+        sam_c.post("/who/create", data={"name": "Sam"})
+        self.assertIn("/who", anon.get("/").headers["Location"])           # two: "Who's reading?"
+        conn = connect(self.cfg["database"])
+        base = set(registry.load_config(self.dir)["topics"])
+        self.assertEqual(set(profiles.load(conn, "max")["topics"]), base)    # the first inherits config.yaml's tabs
+        # tabs are per person; the fetcher sees both
+        max_c.post("/tabs", data={"name": "space", "keywords": "NASA, rocket"})
+        self.assertIn("space", profiles.load(conn, "max")["topics"])
+        self.assertNotIn("space", profiles.load(conn, "sam")["topics"])
+        self.assertIn("space", app.config["NEWSDESK"]["topics"])
+        self.assertIn(">Space<", max_c.get("/").get_data(as_text=True))
+        self.assertNotIn(">Space<", sam_c.get("/").get_data(as_text=True))
+        self.assertNotIn("space", registry.load_config(self.dir)["topics"])  # config.yaml untouched
+        # outlets: excluding is personal; fetching stops only when everyone excludes
+        max_c.post("/inclusion/bbc-news", data={"inclusion": "exclude"})
+        self.assertEqual(profiles.load(conn, "max")["inclusion"], {"bbc-news": "exclude"})
+        self.assertNotIn("bbc-news", profiles.excluded_by_all(conn))
+        sam_c.post("/inclusion/bbc-news", data={"inclusion": "exclude"})
+        self.assertIn("bbc-news", profiles.excluded_by_all(conn))
+        sam_c.post("/inclusion/bbc-news", data={"inclusion": "auto"})
+        # saving, and pressing again to remove
+        a = conn.execute("SELECT * FROM articles WHERE cluster_id IS NOT NULL LIMIT 1").fetchone()
+        max_c.post("/save", data={"kind": "story", "cid": a["cluster_id"]})
+        max_c.post("/save", data={"kind": "article", "article_id": a["id"]})
+        page = max_c.get("/saved").get_data(as_text=True)
+        self.assertIn(a["title"], page)
+        self.assertIn("★ Saved", max_c.get(f"/story/{a['cluster_id']}").get_data(as_text=True))
+        self.assertNotIn(a["title"], sam_c.get("/saved").get_data(as_text=True))
+        max_c.post("/save", data={"kind": "article", "article_id": a["id"]})
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM saved WHERE profile='max'").fetchone()[0], 1)
+        # reading history and the My news page
+        max_c.post("/track", json={"url": a["url"]})
+        kinds = {r[0] for r in conn.execute("SELECT kind FROM reads WHERE profile='max'")}
+        self.assertEqual(kinds, {"story", "article"})
+        me = max_c.get("/me").get_data(as_text=True)
+        self.assertIn("Your blindspots", me)
+        self.assertIn("regionmap", me)
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM reads WHERE profile='sam'").fetchone()[0], 0)
+        # theme follows the profile
+        max_c.post("/profile/theme", data={"theme": "dark"})
+        self.assertIn('"dark"', max_c.get("/sources").get_data(as_text=True))
+        # the in-app reader
+        body = " ".join(["Officials confirmed the figures on Tuesday after a long review."] * 30)
+        resp = mock.Mock(text=f"<html><body><article><p>{body}</p></article></body></html>", status_code=200)
+        resp.raise_for_status = lambda: None
+        with mock.patch.object(fulltext.requests, "get", return_value=resp):
+            page = max_c.get(f"/article/{a['id']}/read").get_data(as_text=True)
+        self.assertIn("Officials confirmed the figures", page)
+        self.assertEqual(max_c.get("/reader?url=https://evil.example/x").status_code, 404)   # only known pages
+        # journalists: following is personal
+        jid = conn.execute("SELECT id FROM journalists LIMIT 1").fetchone()
+        if jid:
+            max_c.post(f"/follow/{jid[0]}", data={"on": "0"})
+            self.assertNotIn(jid[0], profiles.load(conn, "max")["following"])
+            self.assertIsNone(profiles.load(conn, "sam")["following"])
+        conn.close()
 
     def test_config_local_overrides(self):
         with open(os.path.join(self.dir, "config.local.yaml"), "w") as fh:

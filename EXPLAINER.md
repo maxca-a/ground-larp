@@ -40,10 +40,13 @@ outlet, how the outlet is rated and by whom, and where each fact comes from.
 | **Story page** | Every outlet's article on one story, broken down by ownership, country and lean, plus a **summary and cross-check** (§4). |
 | **Sources** | Your outlets (`sources.yaml`): feeds, owners, funding, independence, reliability and lean ratings with citations. Editable from the page. |
 | **Briefing** | The last 30 hours in three sections (World, USA, France & Europe), with pictures and data charts. Built at your first visit of the day. |
-| **Long reads** | Three weeks of analysis and long-form pieces, a featured piece, and a **Read & cross-check** button per piece. |
+| **Long reads** | Two weeks of analysis and long-form pieces, a featured piece, and a **Read & cross-check** button per piece. |
 | **Journalists** | People you follow (`journalists.yaml`): employer, beat, recent Bluesky/Mastodon/Substack posts, articles with their byline. |
 | **Search** | Asks a question of public sources: Google News, expert organisations, Wikipedia, Wikimedia Commons, World Bank. |
 | **Data** | Economic trackers and the French 2027 election polls, each with its source and methodology (§5). |
+| **My news** | Your own reading compared with what was published, by region (a schematic world map), lean, outlet base and ownership, plus your **blindspots** (§3b). |
+| **Saved** | Stories, articles and long reads you saved with **☆ Save**, kept until you remove them. |
+| **Who's reading?** | Picks or creates a profile: each person's own tabs, outlets, journalists, saved items, theme and history (§3b). |
 
 ---
 
@@ -72,20 +75,23 @@ sources.yaml, config.yaml, …                         articles, stories, rating
   can edit some of them (`editor.py` writes them back and keeps a `.bak` copy).
 - **`newsdesk.db`** (SQLite, a single file) holds everything fetched or computed: articles,
   sources, briefings, story cross-checks, searches, data series and polls.
-- **`.env`** holds secrets: the smry API key, which reads full article texts. It isn't in git.
+- **`.env`** holds secrets (the Claude token on the server). It isn't in git.
+- **`subscriptions/`** holds the login cookies of the outlets you subscribe to, one file per outlet
+  (§3b). Not in git, never synced.
 - **Old data is removed automatically** (`retention.py`), once a day by the background loop:
 
   | What | Kept for |
   |---|---|
-  | Articles (except those a claim cites), journalists' posts | 90 days after publication |
-  | Full article texts read through smry | 30 days (read again if needed) |
-  | Briefings, story cross-checks | 90 days (cross-checks also go when their story's articles are gone) |
-  | Your searches and "Read & cross-check" results | 365 days |
+  | Articles and journalists' posts | 14 days after publication, the longest any page looks back. Saved items, and articles a claim cites, are kept. |
+  | Full article texts | 14 days (read again if needed); saved pieces' texts are kept |
+  | Briefings, story cross-checks | 14 days (cross-checks also go when their story's articles are gone, unless the story is saved) |
+  | Your searches and "Read & cross-check" results | 30 days |
+  | Each profile's reading history | 90 days |
   | Data series and polls | Forever: each refresh replaces values, so they don't grow |
 
   The fetchers also skip feed items already older than the limit, so nothing pruned comes back
   as "new". When a fifth of the file is free space, it's compacted. Change a limit under
-  `retention:` in `config.yaml` or `config.local.yaml` (e.g. `retention: {articles: 180}`; `0`
+  `retention:` in `config.yaml` or `config.local.yaml` (e.g. `retention: {articles: 30}`; `0`
   keeps forever). `python -m newsdesk prune --compact` runs it now and prints the file size.
 
 ### The code, file by file (`newsdesk/` folder)
@@ -103,7 +109,10 @@ sources.yaml, config.yaml, …                         articles, stories, rating
 | `briefing.py` | Builds the daily briefing and the long-read list. |
 | `journalists.py` | Journalists: profile lookup, posts, bylines. |
 | `research.py` | The Search page: gathers coverage, experts, Wikipedia, pictures, World Bank data. |
-| `smry.py` | Fetches full article texts through smry.ai (skips paywalled outlets). |
+| `fulltext.py` | Reads articles in full from their pages: free outlets directly, paywalled ones with your subscription's cookies (§3b). |
+| `profiles.py` | Profiles, saved items and reading history (§3b). |
+| `translate.py` | Offline translation into English of outlets in other languages (§3b). |
+| `diet.py`, `places.py` | The **My news** page: your reading vs what was published, blindspots; places found in headlines. |
 | `ai.py` | Everything that calls Claude (§4). |
 | `xcheck.py` | **New.** Script versions of Claude features: the story cross-check, and bylines read from article pages. |
 | `data.py` | **Rewritten.** Downloads data series from eight providers, with their provenance. |
@@ -113,9 +122,106 @@ sources.yaml, config.yaml, …                         articles, stories, rating
 | `charts.py` | Draws the charts (SVG, no JavaScript library). |
 | `templates/`, `static/` | HTML pages, CSS, logo. |
 
-Outside `newsdesk/`: `tests/` (24 automatic tests, no network needed), `ratings/` (the two rating
+Outside `newsdesk/`: `tests/` (30 automatic tests, no network needed), `ratings/` (the two rating
 datasets), `requirements.txt` (Python packages), `start-newsdesk.sh` (laptop launcher),
 `deploy.sh` and `deploy/` (server tooling, §8).
+
+## 3b. Profiles, full texts and subscriptions
+
+### Profiles
+
+Everyone using newsdesk picks their name on **Who's reading?** (the name at the top right switches).
+The browser remembers it in a cookie; there are no passwords, because the site is only reachable at
+home. With a single profile (the laptop), nobody is asked.
+
+| Each person's own | Shared by everyone |
+|---|---|
+| Tabs, included and excluded outlets, which journalists they follow, theme, saved items, reading history ("My news") | The outlets and their ratings (`sources.yaml`), journalists' details (`journalists.yaml`), subscriptions, the daily briefing, long reads, the Data page |
+
+Profiles live in the database (`profiles` table) of each machine, so the server's profiles are
+not on the laptop. The first profile created inherits the tabs and outlet choices set up before
+profiles existed; later ones start from `config.yaml`'s tabs, or copy someone's settings.
+
+The fetcher works for everyone at once:
+- it tags articles with **everyone's** tabs, and each page shows only yours;
+- an outlet stops being fetched only when **every** profile excludes it;
+- journalists nobody follows aren't checked;
+- the shared briefing uses the outlets **anyone** includes.
+
+### Full texts (`fulltext.py`)
+
+Used for the story cross-checks, the briefing, **Read & cross-check**, and the **Read the full text
+here** button (on articles, saved items and long reads). For each article:
+1. The page is downloaded with your subscription's cookies if you have one for that outlet,
+   otherwise as an ordinary visitor. Paywalled outlets without a subscription are skipped
+   (built-in list, plus `fulltext.paywalled` in `config.yaml`).
+2. The text is taken from the page by **trafilatura** (a library made for this). If trafilatura
+   isn't installed, or its result is clearly shorter, newsdesk falls back to the `articleBody` that
+   news sites put in their page data for search engines (JSON-LD), then to the paragraphs inside
+   `<article>`. Captions, "Recommended
+   stories" lists and newsletter prompts are dropped. Under 150 words counts as a paywall or teaser.
+3. It's cached in the database (`fulltext_cache`) for 14 days.
+
+Requests to one site are spaced 2 seconds apart.
+
+### Translation (`translate.py`)
+
+Outlets publishing in another language have `language:` in `sources.yaml` (e.g. `language: es`).
+Unless that language is listed under `translation.keep` in `config.yaml` (default: English and
+French), their articles are translated into English **on the machine itself**:
+- **Model:** the free OPUS-MT / Argos Translate models, run by CTranslate2 on the CPU. Nothing is
+  sent to Google, Claude or anyone, and it costs nothing.
+- **Headlines and summaries** are translated after each fetch. The English headline replaces the
+  original (kept in `title_orig`, shown under the headline), so story grouping, tabs and the
+  My news map work in English. An article is regrouped once translated, so a Spanish piece on the
+  same event joins the English coverage.
+- **Full texts** are translated when you open them in the reader (a few seconds to half a minute
+  for a long piece), then cached for 14 days. **Show the original** switches back.
+- **Quality:** good enough to follow the news, but names and nuances can come out wrong, and the
+  page says it's a machine translation. Claude, for the cross-checks and the briefing, reads the
+  original language directly.
+
+Each language needs its model, downloaded once per machine into `models/translate/` (not in git,
+not synced, about 300 MB each on disk; up to two are kept in memory while the app runs):
+
+```
+python -m newsdesk translation            # which languages your outlets use, and what is installed
+python -m newsdesk translation needed     # download every missing model your outlets need
+python -m newsdesk translation install es pt
+python -m newsdesk translation test       # translate a sample sentence
+python -m newsdesk translation remove pt
+```
+
+Models exist for about 50 languages, including Arabic, Chinese, Hindi, Indonesian, Japanese, Korean,
+Persian, Portuguese, Russian, Spanish, Swahili, Turkish, Ukrainian and Urdu.
+**Sources › Translation** shows the same status.
+
+### Subscriptions
+
+On an outlet's page, **Your subscription** takes the cookies your browser holds for that site:
+1. Log in on the site.
+2. Export the cookies with an extension such as *Get cookies.txt LOCALLY*.
+3. Upload the file.
+
+Only cookies for the outlet's own domains are kept, in `subscriptions/<outlet>.json`
+(permissions 660, not in git, never synced, never shown again). newsdesk then reads one recent
+article to check that the login works. When the site ends the session, the status turns to
+*not working*: log in again and upload fresh cookies. **Remove subscription** deletes the file.
+
+### My news and blindspots (`diet.py`)
+
+Your reading is recorded only for your profile: stories you open, links to outlets you click, and full
+texts you read in the app. It's compared with every story your included outlets published over the
+same period (up to the 14 days articles are kept):
+- **Map:** ten world regions, shaded by your share of a region vs the news's share (stories
+  weighted by how many outlets covered them). Places are found in headlines by name (`places.py`),
+  so it's a rough guide.
+- **Mix:** the lean, base country and ownership type of the outlets you click, vs everything published.
+- **Blindspots:**
+  - big stories (5+ outlets, last 3 days) you haven't opened;
+  - regions with at least 5% of the news but less than half that share of your reading;
+  - stories covered at least 70% by one side, the side you read less listed first;
+  - reliable outlets (0.80+) you never open, with their latest headline.
 
 ---
 
@@ -241,7 +347,7 @@ Data starts the download, so reload after a minute.
 - **Start:** double-click **Ground Larp** on the Desktop or in the app menu. Both are
   `newsdesk.desktop` files that run `start-newsdesk.sh`.
 - **What `start-newsdesk.sh` does:**
-  1. Loads `.env` (the smry key).
+  1. Loads `.env` (secrets, if any).
   2. **If newsdesk is already running but the code changed since it started, it restarts it.**
      Your latest edits show up just by double-clicking.
   3. If it isn't running, it starts it in the background (log in `newsdesk.log`). On a new
@@ -266,7 +372,7 @@ only, never pushed anywhere. Each change made with Claude becomes a commit you c
 |---|---|---|---|
 | **Code** | `newsdesk/`, `tests/`, `ratings/`, `requirements.txt`, `README.md`, `deploy/` | yes | **yes** |
 | **Settings** | `sources.yaml`, `config.yaml`, `journalists.yaml`, `experts.yaml`, `datasets.yaml` | yes | **no**, only with `push-config` / `pull-config` |
-| **Machine-local** | `newsdesk.db`, `.env`, `config.local.yaml`, `.venv/`, `newsdesk.log`, `cache/`, `*.bak` | no (`.gitignore`) | **never** (`setup` copies the database and `.env` once, if the server has none) |
+| **Machine-local** | `newsdesk.db` (with the profiles), `.env`, `config.local.yaml`, `subscriptions/`, `models/`, `.venv/`, `newsdesk.log`, `cache/`, `*.bak` | no (`.gitignore`) | **never** (`setup` copies the database and `.env` once, if the server has none) |
 
 **`config.local.yaml`** holds settings for one machine only and overrides `config.yaml` there.
 A section such as `ai:` only needs the keys that differ. The server's turns off automatic story
@@ -337,7 +443,9 @@ WireGuard address when away), `NEWSDESK_APP` (default `/var/lib/groundlarp/newsd
 │   ├── *.yaml                       the server's own settings (edited by its web page)
 │   ├── config.local.yaml            server-only settings (AI choices)
 │   ├── newsdesk.db                  the server's own database
-│   ├── .env                         the smry key and the Claude token
+│   ├── .env                         the Claude token
+│   ├── subscriptions/               your outlets' login cookies (one file each)
+│   ├── models/translate/            offline translation models (one folder per language)
 │   ├── .venv/                       its Python environment
 │   ├── .deployed-commit             which git commit is running
 │   └── backups/                     YAML copies saved by push-config

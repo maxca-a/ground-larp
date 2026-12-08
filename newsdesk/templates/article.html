@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% from '_macros.html' import ownership_block with context %}
+{% extends 'base.html' %}{% from '_macros.html' import ownership_block with context %}{% from '_save.html' import save_btn %}
 {% block title %}{{ a.title }}
 <script>
 // Reload the summary panel until it is ready.
@@ -16,8 +16,14 @@
 {% block body %}
 <div class="kicker">{{ src.name }}</div>
 <h1 class="headline">{{ a.title }}</h1>
+{% if a.title_orig %}<p class="muted small translated-note">Headline and summary translated from {{ lang_name(src.language) }} on this machine (offline model).
+  Original: <i lang="{{ src.language }}">{{ a.title_orig }}</i></p>
+{% elif untranslated %}<p class="muted small translated-note">In {{ lang_name(src.language) }}. It isn't translated yet: the {{ lang_name(src.language) }}
+  model isn't installed here (<a href="{{ url_for('sources') }}#translation">Sources › Translation</a>).</p>{% endif %}
 {% if a.image %}<figure class="hero-pic"><img src="{{ a.image }}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">
   <figcaption>Picture via {{ src.name }}</figcaption></figure>{% endif %}
+<div class="item-actions">{{ save_btn('article', a.id, article_id=a.id) }}
+  {% if can_read %}<a class="btn ghost" href="{{ url_for('read_article', aid=a.id) }}">Read the full text here{% if src.subscription %} <span class="muted small">(your subscription)</span>{% endif %}</a>{% endif %}</div>
 <p><a href="{{ a.url }}" target="_blank" rel="noreferrer">Read at {{ src.name }} ↗</a>
   · published {{ a.published|short or 'unknown' }} · fetched {{ a.fetched|short }}
   {% if a.cluster_id %}· <a href="{{ url_for('story', cid=a.cluster_id) }}">other coverage of this story</a>{% endif %}</p>

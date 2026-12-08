@@ -22,13 +22,13 @@
   <a href="{{ it.url }}" target="_blank" rel="noreferrer">Read it at {{ it.outlet }} ↗</a></p>
 {% if it.explainer %}<p class="dek">{{ it.explainer }}</p>{% endif %}
 
-{% if status == 'reading' %}<p class="ok-box"><span class="spinner inline"></span> Reading the piece in full through smry…</p>
+{% if status == 'reading' %}<p class="ok-box"><span class="spinner inline"></span> Reading the piece in full…</p>
 {% elif status == 'searching' %}<p class="ok-box"><span class="spinner inline"></span> Gathering other coverage, experts, Wikipedia and official data…</p>
 {% elif status == 'writing' %}<p class="ok-box"><span class="spinner inline"></span> Claude is summarising and cross-checking it, with a few searches of its own (a few minutes). This page refreshes by itself.</p>
 {% elif not row.built and not ai_ok %}<p class="notice">Reading and cross-checking needs Claude: {{ ai_why }}</p>{% endif %}
 
 {% if row.built %}
-  <p class="muted small">{% if d.full_text %}Read in full through smry ({{ d.words }} words).{% else %}<b>Not read in full.</b> {{ d.read_note }}{% endif %}</p>
+  <p class="muted small">{% if d.full_text %}Read in full ({{ d.words }} words).{% else %}<b>Not read in full.</b> {{ d.read_note }}{% endif %}</p>
   {% if out.error %}<p class="notice">Claude could not write it: {{ out.error }}</p>
   {% elif out.sections %}{% set S = out.sections %}
   <section class="ai-box story-brief">

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ title or 'Full text' }}{% endblock %}
+{% block body %}
+<article class="reader">
+  <div class="kicker">{{ src.name if src else '' }}{% if r.via == 'subscription' %} · through your subscription{% endif %}</div>
+  <h1 class="headline">{{ title or url }}</h1>
+  <p class="muted small"><a href="{{ url }}" target="_blank" rel="noreferrer">Open it at {{ src.name if src else 'the outlet' }} ↗</a>
+    {% if back %} · <a href="{{ back }}">back</a>{% endif %}{% if r.words %} · {{ r.words }} words{% endif %}</p>
+  {% if tr.done %}<p class="muted small translated-note">Translated from {{ lang_name(tr.lang) }} on this machine by an offline model: names and
+    nuances can come out wrong. <a href="?{{ request.query_string.decode() ~ ('&' if request.query_string else '') }}orig=1">Show the original</a></p>
+  {% elif tr.wanted and tr.orig %}<p class="muted small translated-note">Original {{ lang_name(tr.lang) }} text.
+    <a href="{{ request.path }}{% if request.args.get('url') %}?url={{ request.args.get('url')|urlencode }}{% endif %}">Show the English translation</a></p>
+  {% elif tr.wanted and not r.error %}<p class="muted small translated-note">In {{ lang_name(tr.lang) }}: the model to translate it isn't installed here
+    (<a href="{{ url_for('sources') }}#translation">Sources › Translation</a>).</p>{% endif %}
+  {% if r.error %}
+    <p class="warn">The full text could not be read: {{ r.error }}.</p>
+    {% if src and src.paywalled and not src.subscription %}<p>{{ src.name }} is paywalled. If you subscribe, add your login on
+      <a href="{{ url_for('source', sid=src.id) }}#subscription">its page</a>.</p>
+    {% elif src and src.subscription %}<p>If this keeps happening, your login may have expired:
+      <a href="{{ url_for('source', sid=src.id) }}#subscription">check it or upload a fresh one</a>.</p>{% endif %}
+  {% else %}
+    <div class="reader-text"{% if not tr.done and tr.lang %} lang="{{ tr.lang }}"{% endif %}>{% for p in paras %}{% if p.startswith('## ') %}<h3>{{ p[3:] }}</h3>{% else %}<p>{{ p }}</p>{% endif %}{% endfor %}</div>
+    <p class="muted small reader-note">Text taken from the outlet's page for you to read here; pictures, charts and links stay on
+      the original. If something looks cut or out of place, read it <a href="{{ url }}" target="_blank" rel="noreferrer">at the outlet</a>.</p>
+  {% endif %}
+</article>
+{% endblock %}

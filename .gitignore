@@ -10,3 +10,5 @@ newsdesk.log
 cache/
 *.bak
 config.local.yaml
+subscriptions/
+models/

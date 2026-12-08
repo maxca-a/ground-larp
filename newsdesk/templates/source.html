@@ -8,7 +8,7 @@
   <a class="btn" href="{{ url_for('edit_source', sid=s.id) }}">{{ 'Edit outlet' if s.vetted else 'Vet this outlet' }}</a></div>
 </div>
 {{ ratings_block(s) }}
-<p>{% if s.region %}{{ s.region }} · {% endif %}{% if s.homepage %}<a href="{{ s.homepage }}" target="_blank" rel="noreferrer">{{ s.homepage }}</a> · {% endif %}domains: {{ s.domains|join(', ') or '—' }} · first seen {{ s.first_seen|short }}</p>
+<p>{% if s.region %}{{ s.region }} · {% endif %}{% if s.language and s.language != 'en' %}in {{ lang_name(s.language) }} · {% endif %}{% if s.homepage %}<a href="{{ s.homepage }}" target="_blank" rel="noreferrer">{{ s.homepage }}</a> · {% endif %}domains: {{ s.domains|join(', ') or '—' }} · first seen {{ s.first_seen|short }}</p>
 {% if not s.vetted %}
 <div class="card">
   <h3>To vet this outlet</h3>
@@ -35,6 +35,26 @@
 </div>
 {% endif %}
 {{ ownership_block(s) }}
+<section class="card sub-card" id="subscription">
+  <h3>Your subscription {% if sub %}<span class="sub-status st-{{ sub.status }}">{{ {'ok': 'working', 'failing': 'not working', 'unchecked': 'not checked yet'}.get(sub.status, sub.status) }}</span>{% endif %}</h3>
+  {% if sub_msg %}<p class="ok-box">{{ sub_msg }}</p>{% endif %}
+  {% if sub %}
+    <p>newsdesk reads {{ s.name }}'s articles in full with your login: for story cross-checks, the briefing, and the
+      <b>Read the full text here</b> button on its articles.</p>
+    <p class="muted small">Added {{ sub.added|ago }}{% if sub.added_by %} by {{ sub.added_by }}{% endif %}{% if sub.expires %} · the login cookies say they expire on {{ sub.expires }} (sites often end sessions sooner){% endif %}{% if sub.checked %} · last checked {{ sub.checked|ago }}{% endif %}.
+      {% if sub.note %}{{ sub.note }}{% endif %}</p>
+    <div class="sub-actions">
+      <form method="post" action="{{ url_for('check_subscription', sid=s.id) }}"><button class="ghost">Check it now</button></form>
+      <form method="post" action="{{ url_for('remove_subscription', sid=s.id) }}"><button class="ghost danger">Remove subscription</button></form>
+    </div>
+    <details><summary>Replace the login (after it expires)</summary>{% include '_sub_upload.html' %}</details>
+  {% else %}
+    <p>{% if s.paywalled %}{{ s.name }} is paywalled: without a subscription newsdesk only sees its headlines and summaries.
+      {% else %}newsdesk already reads {{ s.name }}'s free articles in full; add your login if some articles are for subscribers.{% endif %}
+      If you subscribe, add your login here and its full texts feed the cross-checks, the briefing and the in-app reader.</p>
+    {% include '_sub_upload.html' %}
+  {% endif %}
+</section>
 {% if feeds %}<h3>Feeds</h3><table><tr><th>URL</th><th>Status</th><th>Items</th><th>Last fetched</th></tr>
 {% for f in feeds %}<tr><td><code>{{ f.url }}</code></td><td class="feed {{ f.last_status or 'never' }}">{{ f.last_status or 'not fetched' }}{% if f.last_error %}<div class="muted">{{ f.last_error }}</div>{% endif %}</td><td>{{ f.item_count }}</td><td>{{ f.last_fetched|short }}</td></tr>{% endfor %}</table>{% endif %}
 <h3>Recent articles</h3>

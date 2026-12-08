@@ -10,7 +10,7 @@ Lean is the US partisan audience measure from <a href="{{ ROBERTSON.url }}" targ
 
 <form class="toolbar compact" method="get">
   <div class="seg-links">
-    {% for k, label in [('included', 'Included'), ('excluded', 'Left out'), ('independent', 'Independent'), ('long_reads', 'Long reads'), ('all', 'All')] %}
+    {% for k, label in [('included', 'Included'), ('excluded', 'Left out'), ('independent', 'Independent'), ('long_reads', 'Long reads'), ('subscribed', 'Your subscriptions'), ('all', 'All')] %}
     <a href="{{ url_for('sources', show=k, region=region or None, sort=sort) }}" class="{{ 'on' if show == k }}">{{ label }} <span>{{ tally[k] }}</span></a>
     {% endfor %}
   </div>
@@ -20,6 +20,21 @@ Lean is the US partisan audience measure from <a href="{{ ROBERTSON.url }}" targ
   <label>Sort <select name="sort" onchange="this.form.submit()">
     {% for k, label in [('reliability', 'Most reliable first'), ('name', 'Name'), ('articles', 'Most articles')] %}<option value="{{ k }}" {{ 'selected' if k == sort }}>{{ label }}</option>{% endfor %}</select></label>
 </form>
+
+<div class="card lr-box" id="translation">
+  <h3>Translation</h3>
+  <p class="muted small">Headlines, summaries and full texts from outlets in other languages are translated into English on this
+  machine, with free offline models (OPUS-MT / Argos Translate): nothing is sent anywhere. Languages listed under
+  <code>translation.keep</code> in <code>config.yaml</code> are shown as published.</p>
+  {% if tr_missing %}<p class="warn small">Not available yet: the Python packages {{ tr_missing|join(', ') }} aren't installed
+  (see EXPLAINER.md §3b).</p>{% endif %}
+  <ul class="small">
+  {% for l in languages %}<li><b>{{ l.name }}</b> ({{ l.n }} outlet{{ 's' if l.n != 1 }}: {{ l.outlets }}) —
+    {% if l.keep %}shown as published{% elif l.installed %}translated into English{% else %}<span class="warn">model not installed</span>:
+    <code>python -m newsdesk translation install {{ l.lang }}</code>{% endif %}</li>
+  {% else %}<li>All your outlets publish in English.</li>{% endfor %}
+  </ul>
+</div>
 
 <div class="card lr-box">
   <h3>Long reads</h3>

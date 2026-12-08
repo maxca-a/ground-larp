@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Who's reading?{% endblock %}
+{% block body %}
+<h1>Who's reading?</h1>
+{% if error %}<p class="warn">{{ error }}</p>{% endif %}
+{% if everyone %}
+<div class="who-grid">
+  {% for p in everyone %}
+  <form method="post" action="{{ url_for('who_pick', pid=p.id) }}">
+    <input type="hidden" name="next" value="{{ nxt }}">
+    <button class="who-card {{ 'on' if me and me.id == p.id }}"><span class="avatar">{{ p.name[:1]|upper }}</span><span>{{ p.name }}</span></button>
+  </form>
+  {% endfor %}
+</div>
+{% else %}
+<p class="narrowish">Give each person here a profile. Everyone keeps their own <b>tabs</b>, <b>included and excluded outlets</b>,
+<b>journalists</b>, <b>saved items</b>, <b>theme</b> and <b>reading history</b> (for their "My news" page). The outlets' details,
+subscriptions, the daily briefing and the Data page stay shared. Your browser remembers who you are; there are no passwords,
+since newsdesk is only reachable at home.</p>
+<p class="muted narrowish">The first profile keeps the tabs and outlet choices set up so far.</p>
+{% endif %}
+
+<section class="band">
+  <h2 class="band-title">{{ 'Add someone' if everyone else 'Create your profile' }}</h2>
+  <form method="post" action="{{ url_for('who_create') }}" class="editor who-new">
+    <input type="hidden" name="next" value="{{ nxt }}">
+    <label>Name <input name="name" required maxlength="40" placeholder="e.g. Sam"></label>
+    {% if everyone %}<label>Start from <select name="copy_from"><option value="">The default tabs and outlets</option>
+      {% for p in everyone %}<option value="{{ p.id }}">{{ p.name }}'s settings (a copy)</option>{% endfor %}</select></label>{% endif %}
+    <button>Create</button>
+  </form>
+</section>
+
+{% if everyone %}
+<details class="band"><summary>Manage profiles</summary>
+  <p class="muted small">Deleting a profile removes its tabs, outlet choices, saved items and reading history. Shared things stay.</p>
+  <ul class="who-manage">{% for p in everyone %}<li>
+    <form method="post" action="{{ url_for('who_rename', pid=p.id) }}" class="inline"><input name="name" value="{{ p.name }}" maxlength="40" aria-label="Name"><button class="ghost tiny">Rename</button></form>
+    <form method="post" action="{{ url_for('who_delete', pid=p.id) }}" class="inline" onsubmit="return window.confirm('Delete {{ p.name }}\'s profile, saved items and history?')"><button class="ghost tiny danger">Delete</button></form>
+  </li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}

@@ -10,7 +10,8 @@
 try {
   var t = new URLSearchParams(location.search).get('theme');
   if (t) localStorage.setItem('gl-theme', t);
-  document.documentElement.dataset.theme = t || localStorage.getItem('gl-theme') || 'sober';
+  /* a profile's theme follows the person; without profiles, this browser remembers it */
+  document.documentElement.dataset.theme = t || {{ (theme or '')|tojson }} || localStorage.getItem('gl-theme') || 'sober';
 } catch (e) {}
 </script>
 </head>
@@ -25,6 +26,8 @@ try {
           <option value="sober">Sober</option><option value="dark">Dark</option><option value="oldschool">Old school</option>
           <option value="goofy">Goofy</option><option value="cat">Cat</option><option value="candy">Candy</option>
         </select></label>
+      {% if me %}<a class="who-link" href="{{ url_for('who') }}" title="Switch reader">{{ me.name }} <span aria-hidden="true">▾</span></a>
+      {% else %}<a class="who-link" href="{{ url_for('who') }}" title="Create a profile for each person: their own tabs, outlets, journalists, saved items and theme">Profiles</a>{% endif %}
       <form method="post" action="{{ url_for('fetch_now') }}" class="fetch">
         <span>{% if state.fetching %}Fetching…{% elif state.last_run %}Updated {{ state.last_run|ago }} · +{{ state.last_new }} new{% endif %}</span>
         <button>Fetch now</button>
@@ -41,6 +44,8 @@ try {
         <a href="{{ url_for('sources') }}" class="{{ 'on' if ep in ('sources', 'source') }}">Sources</a>
         <a href="{{ url_for('journalists') }}" class="{{ 'on' if ep in ('journalists', 'journalist', 'edit_journalist', 'new_journalist') }}">Journalists</a>
         <a href="{{ url_for('datasets') }}" class="{{ 'on' if ep in ('datasets', 'dataset') }}">Data</a>
+        <a href="{{ url_for('my_news') }}" class="{{ 'on' if ep == 'my_news' }}">My news</a>
+        <a href="{{ url_for('saved') }}" class="{{ 'on' if ep == 'saved' }}">Saved</a>
       </nav>
       <form class="search" action="{{ url_for('search') }}" method="get" role="search">
         <input name="q" placeholder="Ask about anything in the news…" value="{{ request.args.get('q', '') if ep == 'search' else '' }}" aria-label="Search">
@@ -81,8 +86,18 @@ try {
   sel.addEventListener('change', function () {
     document.documentElement.dataset.theme = sel.value;
     try { localStorage.setItem('gl-theme', sel.value); } catch (e) {}
+    {% if me %}fetch({{ url_for('set_theme')|tojson }}, {method: 'POST', body: new URLSearchParams({theme: sel.value})});{% endif %}
   });
 })();
+{% if me %}
+(function () {   /* links to outlets: noted for your own "My news" page (only you see it) */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="http"]');
+    if (!a || a.host === location.host) return;
+    try { navigator.sendBeacon({{ url_for('track')|tojson }}, new Blob([JSON.stringify({url: a.href})], {type: 'application/json'})); } catch (err) {}
+  }, true);
+})();
+{% endif %}
 </script>
 </body>
 </html>

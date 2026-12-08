@@ -4,3 +4,10 @@ pyyaml>=6.0
 requests>=2.31
 ruamel.yaml>=0.18
 anthropic>=2
+# full texts: article extraction from pages
+trafilatura>=2.0
+# offline translation (translate.py); the models themselves are downloaded separately
+ctranslate2>=4.5
+sentencepiece>=0.2
+sacremoses>=0.1
+subword-nmt>=0.3.8

@@ -109,6 +109,9 @@ def connect(path: str) -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode=WAL")   # lets the web UI read while the fetcher writes
     conn.execute("PRAGMA foreign_keys=ON")
     conn.executescript(SCHEMA)
+    from . import fulltext, profiles, translate   # their tables: profiles, saved items, reads, full texts
+    conn.executescript(profiles.SCHEMA + fulltext.SCHEMA + translate.SCHEMA)
+    conn.execute("DROP TABLE IF EXISTS smry_cache")   # smry was removed; its cache is not used
     migrate(conn)
     return conn
 
@@ -116,12 +119,13 @@ def connect(path: str) -> sqlite3.Connection:
 def migrate(conn):
     """Add columns introduced after a database was first created."""
     have = {r["name"] for r in conn.execute("PRAGMA table_info(articles)")}
-    for col, ddl in (("image", "TEXT"), ("image_checked", "INTEGER NOT NULL DEFAULT 0")):
+    for col, ddl in (("image", "TEXT"), ("image_checked", "INTEGER NOT NULL DEFAULT 0"),
+                     ("title_orig", "TEXT"), ("summary_orig", "TEXT")):   # before translation
         if col not in have:
             conn.execute(f"ALTER TABLE articles ADD COLUMN {col} {ddl}")
     have = {r["name"] for r in conn.execute("PRAGMA table_info(sources)")}
     for col, ddl in (("region", "TEXT"), ("lean", "TEXT NOT NULL DEFAULT '{}'"),
-                     ("inclusion", "TEXT NOT NULL DEFAULT 'auto'")):
+                     ("inclusion", "TEXT NOT NULL DEFAULT 'auto'"), ("language", "TEXT")):
         if col not in have:
             conn.execute(f"ALTER TABLE sources ADD COLUMN {col} {ddl}")
     have = {r["name"] for r in conn.execute("PRAGMA table_info(datasets)")}

@@ -116,11 +116,14 @@ def substack_url(value):
     return f"https://{v}.substack.com"
 
 
-def fetch_posts(conn, cfg, getter=http_get):
-    """Fetch recent posts for everyone. Returns the number of new posts."""
+def fetch_posts(conn, cfg, getter=http_get, only=None):
+    """Fetch recent posts for everyone (or the ids in `only`: those someone follows).
+    Returns the number of new posts."""
     ensure_schema(conn)
     new = 0
     for row in conn.execute("SELECT * FROM journalists").fetchall():
+        if only is not None and row["id"] not in only:
+            continue
         p = json.loads(row["data"])
         errors = []
         for platform, url in feeds_for(p):

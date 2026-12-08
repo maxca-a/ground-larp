@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}My news{% endblock %}
+{% macro mixbars(rows, title, note) -%}
+<figure class="mix">
+  <figcaption><b>{{ title }}</b>{% if note %}<br><span class="muted small">{{ note }}</span>{% endif %}</figcaption>
+  <table class="mix-table"><tr><th></th><th>You</th><th>Published</th></tr>
+  {% for r in rows %}<tr><td>{{ OWN.get(r.label, r.label)|replace('unknown', 'Unknown') }}</td>
+    <td><span class="mbar you" style="width:{{ r.you }}%"></span><span class="mnum">{{ r.you }}%</span></td>
+    <td><span class="mbar all" style="width:{{ r.all }}%"></span><span class="mnum">{{ r.all }}%</span></td></tr>{% endfor %}</table>
+</figure>
+{%- endmacro %}
+{% block body %}
+<div class="title-row"><h1>My news <span class="muted small">· {{ me.name }}</span></h1>
+  <form method="get" class="inline">Last <select name="days" onchange="this.form.submit()">{% for n in [7, 30, 90] %}<option value="{{ n }}" {{ 'selected' if n == days }}>{{ n }} days</option>{% endfor %}</select></form></div>
+<p class="muted narrowish">What you opened here (stories, links to outlets, full texts) compared with everything your included outlets
+published{% if d.window < days %} (published news is kept for {{ d.window }} days, so that side covers the last {{ d.window }}){% endif %}.
+Only you see this page; your history is kept 90 days.</p>
+
+{% if d.empty %}
+<p class="card">Nothing read yet in this period. Open a few stories or articles and come back: this page fills in as you read.</p>
+{% endif %}
+
+<div class="stat-row">
+  <div class="stat"><b>{{ d.counts.stories }}</b><span>stories opened</span></div>
+  <div class="stat"><b>{{ d.counts.articles }}</b><span>articles clicked</span></div>
+  <div class="stat"><b>{{ d.counts.fulltexts }}</b><span>full texts read here</span></div>
+  <div class="stat"><b>{{ d.counts.outlets }}</b><span>different outlets</span></div>
+</div>
+
+<section class="band">
+  <h2 class="band-title">Where your news happens</h2>
+  <p class="muted small">Each region's share of the stories you opened ("you") and of all stories, weighted by how many outlets
+    covered them ("news"). Places are read from headlines, so a story can count for several regions or none.</p>
+  <div class="regionmap-wrap">{{ d.map }}</div>
+  <div class="legend rm-legend"><span><i class="sw rm-more"></i>more than the news</span><span><i class="sw rm-even"></i>about the same</span>
+    <span><i class="sw rm-less"></i>less</span><span><i class="sw rm-zero"></i>none</span></div>
+</section>
+
+<section class="band mix-grid">
+  {{ mixbars(d.lean, 'Political lean of the outlets', 'Audience-based scores (Robertson et al. 2018), else the rating entered for the outlet.') }}
+  {{ mixbars(d.based, 'Where the outlets are based', 'Country of the outlet, else its web address.') }}
+  {{ mixbars(d.ownership, 'Who owns them', 'Ownership type entered for the outlet.') }}
+  {% if d.topics %}<figure class="mix"><figcaption><b>Your tabs in what you opened</b></figcaption>
+    <table class="mix-table">{% for t, n in d.topics %}<tr><td>{{ t|capitalize }}</td><td>{{ n }} stor{{ 'y' if n == 1 else 'ies' }}</td></tr>{% endfor %}</table></figure>{% endif %}
+</section>
+
+<section class="band blindspots">
+  <h2 class="band-title">Your blindspots</h2>
+
+  {% if d.big_missed %}<h3>Big stories you haven't opened <span class="muted small">· last 3 days, 5+ outlets</span></h3>
+  <ul class="bs-list">{% for st in d.big_missed %}<li><a href="{{ url_for('story', cid=st.cid) }}">{{ st.title }}</a> <span class="muted small">{{ st.n }} outlets</span></li>{% endfor %}</ul>{% endif %}
+
+  {% if d.under %}<h3>Regions you rarely read about</h3>
+  {% for r in d.under %}<div class="bs-region"><b>{{ r.label }}</b> <span class="muted small">{{ r.news }}% of the news, {{ r.you }}% of what you opened</span>
+    <ul class="bs-list">{% for st in d.under_stories[r.key] %}<li><a href="{{ url_for('story', cid=st.cid) }}">{{ st.title }}</a> <span class="muted small">{{ st.n }} outlets</span></li>{% else %}<li class="muted small">No story from there right now.</li>{% endfor %}</ul></div>{% endfor %}{% endif %}
+
+  {% if d.one_sided %}<h3>Covered mostly by one side</h3>
+  <p class="muted small">Stories where at least 70% of the rated outlets lean the same way.{% if d.you_side %} You read
+    {{ d.you_side.left }} left-leaning and {{ d.you_side.right }} right-leaning outlets' articles, so stories covered mostly by the
+    {{ d.rarely }} are listed first.{% endif %} Being covered by one side doesn't make a story wrong or minor; it means the other side's readers may not have seen it.</p>
+  <ul class="bs-list">{% for st in d.one_sided %}<li><a href="{{ url_for('story', cid=st.cid) }}">{{ st.title }}</a>
+    <span class="side-tag side-{{ st.side }}">{{ st.share }}% {{ st.side }}</span> <span class="muted small">{{ st.rated }} rated outlets</span></li>{% endfor %}</ul>{% endif %}
+
+  {% if d.never %}<h3>Reliable outlets you never open</h3>
+  <ul class="bs-list">{% for o in d.never %}<li><a href="{{ url_for('source', sid=o.src.id) }}"><b>{{ o.src.name }}</b></a>
+    <span class="muted small">{% if o.region %}{{ o.region }} · {% endif %}{{ o.n }} articles</span>
+    {% if o.latest %}<br><a href="{{ url_for('article', aid=o.latest.id) }}">{{ o.latest.title }}</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+</section>
+
+{% if d.recent %}<section class="band"><h2 class="band-title">Recently read</h2>
+  <ul class="bs-list">{% for r in d.recent %}<li>{% if r.cid %}<a href="{{ url_for('story', cid=r.cid) }}">{{ r.title }}</a>{% else %}<a href="{{ r.url }}" target="_blank" rel="noreferrer">{{ r.title }}</a>{% endif %}
+    <span class="muted small">{{ {'story': 'story opened', 'article': 'link clicked', 'fulltext': 'full text'}[r.kind] }}{% if r.outlet %} · {{ r.outlet }}{% endif %} · {{ r.at|ago }}</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

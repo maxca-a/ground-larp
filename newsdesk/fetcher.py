@@ -37,6 +37,12 @@ def clean_text(raw, limit=600):
     return text[:limit] + ("…" if len(text) > limit else "")
 
 
+# WordPress feeds end summaries with "The post X appeared first on Y" (in the site's language)
+WP_FOOTER = re.compile(r"\b(The post|La entrada|L'article|O post|A entrada|Der Beitrag|L'articolo)\s.*"
+                       r"\b(appeared first|first appeared|se publicó primero|apareció primero|est apparu en premier|"
+                       r"apareceu primeiro|foi publicado primeiro|erschien zuerst|proviene da)\b.*$", re.I | re.S)
+
+
 IMAGE_EXT = re.compile(r"\.(jpe?g|png|webp|gif|avif)(\?|$)", re.I)
 
 
@@ -241,7 +247,7 @@ def fetch_feed(conn, feed, cfg, getter=http_get):
             published = to_iso(e.get("published_parsed") or e.get("updated_parsed"))
             if retention.too_old(cfg, "articles", published):
                 continue          # older than the retention window: it would only be pruned again
-            summary = clean_text(e.get("summary"))
+            summary = WP_FOOTER.sub("", clean_text(e.get("summary"))).strip()
             if summary.startswith(title):          # Google News repeats the title as summary
                 summary = ""
             toks = tokens(title)
@@ -265,12 +271,15 @@ def fetch_feed(conn, feed, cfg, getter=http_get):
     return new
 
 
-def fetch_all(conn, cfg, getter=http_get, log=print):
+def fetch_all(conn, cfg, getter=http_get, log=print, skip=None):
+    """skip: outlet ids not to fetch (excluded by every profile). Without it, the outlets
+    excluded in the sources table (before profiles existed) are skipped."""
     total = 0
-    # Outlets you excluded are not fetched at all.
-    for feed in conn.execute("SELECT f.* FROM feeds f LEFT JOIN sources s ON s.id=f.source_id "
-                             "WHERE COALESCE(s.inclusion, 'auto') != 'exclude' "
-                             "ORDER BY f.kind DESC, f.url").fetchall():
+    if skip is None:
+        skip = {r["id"] for r in conn.execute("SELECT id FROM sources WHERE inclusion='exclude'")}
+    for feed in conn.execute("SELECT * FROM feeds ORDER BY kind DESC, url").fetchall():
+        if feed["source_id"] in skip:
+            continue
         n = fetch_feed(conn, feed, cfg, getter)
         status = conn.execute("SELECT last_status, last_error FROM feeds WHERE url=?",
                               (feed["url"],)).fetchone()

@@ -6,7 +6,7 @@
 <p class="muted narrowish">Each tab collects articles in two ways. <b>Keywords</b> tag any article, from any outlet, whose headline or summary
 contains one of them (whole words, any case: list variants like <i>India, Indian, Delhi</i>). A <b>search</b> also runs a Google News
 search on every fetch and brings in new coverage, including from outlets you don't follow yet (they appear as unvetted).
-Saved to <code>config.yaml</code>.</p>
+{% if me %}These tabs are yours: other readers here keep their own.{% else %}Saved to <code>config.yaml</code>.{% endif %}</p>
 {% if error %}<p class="error-box">{{ error }}</p>{% endif %}
 
 <section class="band">

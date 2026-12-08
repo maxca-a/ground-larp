@@ -47,11 +47,20 @@ ai:
   briefing_auto: true
   story_auto: true             # write a summary and cross-check when you open a story (once per story)
   model: claude-opus-5-5          # only used by the api backend
-# smry (https://smry.ai) reads the briefing's articles in full for Claude (needs SMRY_API_KEY in .env).
-# Paywalled outlets are never sent; add source ids to `skip` to leave out more.
-smry:
+# Full article texts, for the story cross-checks, the briefing and the in-app reader: free outlets'
+# public pages, and paywalled outlets only through a subscription you add on the outlet's page.
+# `paywalled` adds outlet ids to the built-in paywall list; `public: false` reads only subscriptions.
+fulltext:
   enabled: true
-  skip: []
+  public: true
+  paywalled: []
+# Outlets in other languages (their `language:` in sources.yaml) are translated into English on this
+# machine with free offline models; nothing is sent anywhere. Each language needs its model
+# (~300 MB): `python -m newsdesk translation install es`. Languages in `keep` are shown as published.
+translation:
+  enabled: true
+  keep: [en, fr]
+  threads: 2          # CPU threads a translation may use
 briefing:
   outlets: [alternatives-economiques, balkan-insight, blast, economist, el-pais, euobserver, jacobin, mediapart, monde-diplomatique]
   # Outlets whose analysis and long-form pieces fill the long-read list (the "Long reads" button on Sources).

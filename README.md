@@ -125,7 +125,7 @@ The two copies have separate settings files. Edit sources or tabs on one machine
 | File | Purpose |
 |---|---|
 | `sources.yaml` | Your base list of outlets: feeds, ownership chain, funding, ratings, citations |
-| `config.yaml` | Your tabs (keywords and searches) and discovery searches; `retention:` sets how long old data is kept (default: articles and posts 90 days, see EXPLAINER.md §3) |
+| `config.yaml` | Your tabs (keywords and searches) and discovery searches; `retention:` sets how long old data is kept (default: articles and posts 14 days, see EXPLAINER.md §3) |
 | `journalists.yaml` | Journalists you follow: employer, beat, Bluesky / Mastodon / X accounts |
 | `ratings/` | The two published rating datasets (reliability, lean) with their citations |
 | `datasets.yaml` | Your own extra data series, shown under "Your series" on the Data page |
@@ -200,12 +200,36 @@ defined in `newsdesk/dashboard.yaml`, which is part of the code and goes to the 
 ## Long reads
 
 **Long reads** (its own tab, next to Briefing) shows the day's list of possible long reads and the
-featured piece. Press **Read & cross-check** on any of them: the piece is read in full through smry
-(paywalled outlets in the smry skip list are never sent; for those Claude reads only the public page),
+featured piece. Press **Read & cross-check** on any of them: the piece is read in full from its page
+(paywalled outlets only if you saved a subscription for them; otherwise Claude reads only the public page),
 other coverage, experts' pieces, Wikipedia and World Bank data are gathered on its keywords, and Claude
 writes a summary, a table of the data it relies on (figure, producer, method), a cross-check (confirmed,
 differs, only in this piece, uncertain) and who the other sources are, citing every claim. Results are
 kept, so reopening one is instant; **Redo** writes it again.
+
+## Profiles, saved items and My news
+
+Each person picks their name on **Who's reading?** (the name at the top right switches). Tabs,
+included outlets, followed journalists, theme, saved items and reading history are per person; outlets'
+details, subscriptions, the briefing and the Data page are shared. **☆ Save** on a story, article or long
+read keeps it under **Saved**. **My news** compares what you opened with what was published and lists
+your blindspots. Details: EXPLAINER.md §3b.
+
+## Subscriptions and full texts
+
+On an outlet's page, **Your subscription** accepts the cookies of your logged-in browser (exported
+with an extension such as *Get cookies.txt LOCALLY*). newsdesk then reads that outlet's articles in
+full: for the cross-checks, the briefing and the **Read the full text here** button. Free outlets
+are read from their public pages without any login. The cookies stay in `subscriptions/` on that
+machine (not in git, not synced); **Remove subscription** deletes them.
+
+## Outlets in other languages
+
+Outlets with a `language:` other than English in `sources.yaml` are translated into English on the
+machine itself, with free offline models: headlines and summaries after each fetch, full texts
+when you open them in the reader. French is kept as published (`translation.keep` in
+`config.yaml`). Each language needs a one-time model download (~300 MB):
+`python -m newsdesk translation needed`. Details: EXPLAINER.md §3b.
 
 ## Search
 

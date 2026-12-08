@@ -29,7 +29,7 @@
     <a href="{{ url_for('briefing_settings') }}">Outlets</a></div>
 </div>
 
-{% if status == 'reading' %}<p class="ok-box">Reading today's articles in full through smry (paced to its limit of 10 a minute)… then Claude writes. This page refreshes by itself.</p>
+{% if status == 'reading' %}<p class="ok-box">Reading today's articles in full… then Claude writes. This page refreshes by itself.</p>
 {% elif status == 'writing' %}<p class="ok-box">Claude is writing today's briefing and long read… this page refreshes by itself (a minute or two).</p>
 {% elif status %}<p class="ok-box">Updating…</p>{% endif %}
 {% if W.by == 'digest' %}
@@ -37,7 +37,7 @@
   This is the plain digest: each paragraph is assembled from one story's headline and its outlets' own summary.
   {% if not ai_ok %}For a briefing written in paragraphs that pull the stories together, let Claude write it: {{ ai_why }}{% endif %}</div>
 {% elif W.by == 'claude' %}
-  <p class="muted small">Written by {{ W.model }} from the stories and data listed under each section{% if b.smry %}, reading {{ b.smry.read }} of the {{ b.smry.stories }} stories' articles in full through <a href="https://smry.ai" target="_blank" rel="noreferrer">smry</a> (paywalled outlets skipped){% endif %}, in its own words. Each paragraph names its sources; hover a source for the headline. Check anything that matters to you at the source.</p>
+  <p class="muted small">Written by {{ W.model }} from the stories and data listed under each section{% if b.fulltext or b.smry %}{% set ft = b.fulltext or b.smry %}, reading {{ ft.read }} of the {{ ft.stories }} stories' articles in full (paywalled outlets only through your subscriptions){% endif %}, in its own words. Each paragraph names its sources; hover a source for the headline. Check anything that matters to you at the source.</p>
 {% endif %}
 
 <nav class="toc"><a href="#world">World</a><a href="#usa">USA</a><a href="#europe">France &amp; Europe</a><a href="#long-read">Long reads</a><a href="#how">How this is made</a></nav>

@@ -354,6 +354,7 @@
   homepage: https://legrandcontinent.eu
   country: FR
   region: France
+  language: fr
   domains: [legrandcontinent.eu]
   feeds:
   - https://legrandcontinent.eu/fr/feed/
@@ -588,6 +589,7 @@
   homepage: https://www.mediapart.fr
   country: FR
   region: France
+  language: fr
   domains: [mediapart.fr]
   feeds:
   - https://www.mediapart.fr/articles/feed
@@ -609,6 +611,7 @@
   homepage: https://www.monde-diplomatique.fr
   country: FR
   region: France
+  language: fr
   domains: [monde-diplomatique.fr, mondediplo.com]
   feeds:
   - https://www.monde-diplomatique.fr/rss/
@@ -631,6 +634,7 @@
   homepage: https://www.alternatives-economiques.fr
   country: FR
   region: France
+  language: fr
   domains: [alternatives-economiques.fr]
   feeds:
   - https://www.alternatives-economiques.fr/rss.xml
@@ -651,6 +655,7 @@
   homepage: https://www.blast-info.fr
   country: FR
   region: France
+  language: fr
   domains: [blast-info.fr]
   feeds:
   - {url: "https://news.google.com/rss/search?q=site:blast-info.fr+when:3d&hl=fr&gl=FR&ceid=FR:fr", label: Blast via Google News}
@@ -1572,4 +1577,979 @@
     notes: Seeded from the outlet's Wikipedia infobox and assistant knowledge on 2026-12-05; not re-checked against primary sources.
     citations:
     - {url: "https://en.wikipedia.org/wiki/Nature_(journal)", title: "Wikipedia: Nature (journal)"}
+  reliability: []
+
+# ---- Added 2026-12-08: outlets around the world (feeds checked that day) ----
+
+- id: el-faro
+  name: "El Faro"
+  homepage: https://elfaro.net
+  country: SV
+  region: Latin America
+  language: es
+  domains: [elfaro.net]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:elfaro.net+when:7d&hl=es-419&gl=SV&ceid=SV:es-419", label: "El Faro via Google News"}
+  ownership:
+    owner: "El Faro (founders and journalists)"
+    parent: "Founded in 1998 by Carlos Dada and Jorge Simán; legally based in Costa Rica since 2023"
+    type: journalist_owned
+    funding: "Readers, foundations, grants"
+    independence: independent
+    independence_note: "Journalist-run; moved its legal base abroad after pressure from El Salvador's government"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/El_Faro", title: "Wikipedia: El Faro"}
+    - {url: "https://elfaro.net", title: "El Faro (homepage)"}
+  reliability: []
+
+- id: agencia-publica
+  name: "Agência Pública"
+  homepage: https://apublica.org
+  country: BR
+  region: Latin America
+  language: pt
+  domains: [apublica.org]
+  feeds:
+  - https://apublica.org/feed/
+  ownership:
+    owner: "Agência Pública"
+    parent: "Nonprofit founded in 2011 by women reporters (Marina Amaral, Natália Viana, Tatiana Merlino)"
+    type: nonprofit
+    funding: "Foundations, readers"
+    independence: independent
+    independence_note: "Nonprofit investigative agency"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Agência_Pública", title: "Wikipedia: Agência Pública"}
+    - {url: "https://apublica.org", title: "Agência Pública (homepage)"}
+  reliability: []
+
+- id: ciper
+  name: "CIPER Chile"
+  homepage: https://www.ciperchile.cl
+  country: CL
+  region: Latin America
+  language: es
+  domains: [ciperchile.cl]
+  feeds:
+  - https://www.ciperchile.cl/feed/
+  ownership:
+    owner: "Fundación CIPER"
+    parent: "Nonprofit (Centro de Investigación Periodística)"
+    type: nonprofit
+    funding: "Foundations, donations"
+    independence: independent
+    independence_note: "Nonprofit investigative centre"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Ciper", title: "Wikipedia: Ciper"}
+    - {url: "https://www.ciperchile.cl", title: "CIPER Chile (homepage)"}
+  reliability: []
+
+- id: la-silla-vacia
+  name: "La Silla Vacía"
+  homepage: https://www.lasillavacia.com
+  country: CO
+  region: Latin America
+  language: es
+  domains: [lasillavacia.com]
+  feeds:
+  - https://www.lasillavacia.com/feed/
+  ownership:
+    owner: "La Silla Vacía"
+    parent: "Founded in 2009 by journalist Juanita León"
+    type: journalist_owned
+    funding: "Members, foundations, advertising, events"
+    independence: independent
+    independence_note: "Founder-led political news site"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/La_Silla_Vacía", title: "Wikipedia: La Silla Vacía"}
+    - {url: "https://www.lasillavacia.com", title: "La Silla Vacía (homepage)"}
+  reliability: []
+
+- id: el-universal-mx
+  name: "El Universal (Mexico)"
+  homepage: https://www.eluniversal.com.mx
+  country: MX
+  region: Latin America
+  language: es
+  domains: [eluniversal.com.mx]
+  feeds:
+  - https://www.eluniversal.com.mx/arc/outboundfeeds/rss/?outputType=xml
+  ownership:
+    owner: "El Universal, Compañía Periodística Nacional"
+    parent: "Ealy Ortiz family (Juan Francisco Ealy Ortiz)"
+    type: family_controlled
+    funding: "Sales, advertising"
+    independence: partial
+    independence_note: "Family-controlled Mexico City daily. Replaces Animal Político, whose site blocks feed readers."
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/El_Universal_(Mexico_City)", title: "Wikipedia: El Universal (Mexico City)"}
+    - {url: "https://www.eluniversal.com.mx", title: "El Universal (homepage)"}
+  reliability: []
+
+- id: americas-quarterly
+  name: "Americas Quarterly"
+  homepage: https://www.americasquarterly.org
+  country: US
+  region: Latin America
+  domains: [americasquarterly.org]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:americasquarterly.org+when:7d&hl=en-US&gl=US&ceid=US:en", label: "Americas Quarterly via Google News"}
+  ownership:
+    owner: "Americas Society / Council of the Americas"
+    parent: "Business-backed nonprofit association"
+    type: nonprofit
+    funding: "Corporate members, sponsors, subscriptions"
+    independence: partial
+    independence_note: "Published by a business association whose members include large companies"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Americas_Quarterly", title: "Wikipedia: Americas Quarterly"}
+    - {url: "https://www.americasquarterly.org", title: "Americas Quarterly (homepage)"}
+  reliability: []
+
+- id: mada-masr
+  name: "Mada Masr"
+  homepage: https://www.madamasr.com/en/
+  country: EG
+  region: Middle East
+  domains: [madamasr.com]
+  feeds:
+  - https://www.madamasr.com/en/feed/
+  ownership:
+    owner: "Mada Masr (its journalists)"
+    parent: "Founded in 2013 by former Egypt Independent journalists, led by Lina Attalah"
+    type: journalist_owned
+    funding: "Readers, grants"
+    independence: independent
+    independence_note: "Journalist-run; blocked in Egypt since 2017"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Mada_Masr", title: "Wikipedia: Mada Masr"}
+    - {url: "https://www.madamasr.com/en/", title: "Mada Masr (homepage)"}
+  reliability: []
+
+- id: lorient-today
+  name: "L'Orient Today"
+  homepage: https://today.lorientlejour.com
+  country: LB
+  region: Middle East
+  domains: [lorientlejour.com]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:today.lorientlejour.com+when:3d&hl=en-US&gl=US&ceid=US:en", label: "L'Orient Today via Google News"}
+  ownership:
+    owner: "L'Orient–Le Jour"
+    parent: "Lebanese private publisher of the French-language daily"
+    type: private_company
+    funding: "Subscriptions, advertising"
+    independence: partial
+    independence_note: "Privately owned Lebanese daily; owners not checked"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/L'Orient–Le_Jour", title: "Wikipedia: L'Orient–Le Jour"}
+    - {url: "https://today.lorientlejour.com", title: "L'Orient Today (homepage)"}
+  reliability: []
+
+- id: amwaj
+  name: "Amwaj.media"
+  homepage: https://amwaj.media
+  country: GB
+  region: Middle East
+  domains: [amwaj.media]
+  feeds:
+  - https://amwaj.media/rss
+  ownership:
+    owner: "Amwaj.media"
+    parent: "Founded in 2021 by journalists from Iran, Iraq and the Arabian Peninsula; UK-based"
+    type: private_company
+    funding: "Not clearly disclosed"
+    independence: partial
+    independence_note: "Funding is not clearly disclosed on the site"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://amwaj.media", title: "Amwaj.media (homepage)"}
+  reliability: []
+
+- id: 972-magazine
+  name: "+972 Magazine"
+  homepage: https://www.972mag.com
+  country: IL
+  region: Middle East
+  domains: [972mag.com]
+  feeds:
+  - https://www.972mag.com/feed/
+  ownership:
+    owner: "+972 Magazine"
+    parent: "Nonprofit run by Israeli and Palestinian journalists (with Local Call)"
+    type: nonprofit
+    funding: "Readers, foundations"
+    independence: independent
+    independence_note: "Nonprofit"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/+972_Magazine", title: "Wikipedia: +972 Magazine"}
+    - {url: "https://www.972mag.com", title: "+972 Magazine (homepage)"}
+  reliability: []
+  lean: {rating: "Left-wing", rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/+972_Magazine", status: needs_review}
+
+- id: haaretz
+  name: "Haaretz"
+  homepage: https://www.haaretz.com
+  country: IL
+  region: Middle East
+  domains: [haaretz.com]
+  feeds:
+  - https://www.haaretz.com/srv/haaretz-latest-headlines
+  ownership:
+    owner: "Haaretz Group"
+    parent: "Schocken family (majority); minority stake held by Leonid Nevzlin"
+    type: family_controlled
+    funding: "Subscriptions, advertising"
+    independence: partial
+    independence_note: "Family-controlled daily"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Haaretz", title: "Wikipedia: Haaretz"}
+    - {url: "https://www.haaretz.com", title: "Haaretz (homepage)"}
+  reliability: []
+  lean: {rating: "Centre-left to left (liberal)", rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/Haaretz", status: needs_review}
+
+- id: al-monitor
+  name: "Al-Monitor"
+  homepage: https://www.al-monitor.com
+  country: US
+  region: Middle East
+  domains: [al-monitor.com]
+  feeds:
+  - https://www.al-monitor.com/rss
+  ownership:
+    owner: "Al-Monitor"
+    parent: "Founded in 2012 by Arab-American businessman Jamal Daniel"
+    type: private_company
+    funding: "Subscriptions, advertising, events"
+    independence: partial
+    independence_note: "Owned by a businessman with other interests"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Al-Monitor", title: "Wikipedia: Al-Monitor"}
+    - {url: "https://www.al-monitor.com", title: "Al-Monitor (homepage)"}
+  reliability: []
+
+- id: the-continent
+  name: "The Continent"
+  homepage: https://www.thecontinent.org
+  country: ZA
+  region: Africa
+  domains: [thecontinent.org]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:thecontinent.org+when:14d&hl=en-US&gl=US&ceid=US:en", label: "The Continent via Google News"}
+  ownership:
+    owner: "The Continent"
+    parent: "Pan-African weekly founded in 2020 by former Mail & Guardian journalists"
+    type: journalist_owned
+    funding: "Readers, grants"
+    independence: independent
+    independence_note: "Weekly published as a newsletter; few items appear in the feed"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://www.thecontinent.org", title: "The Continent (homepage)"}
+  reliability: []
+
+- id: the-east-african
+  name: "The EastAfrican"
+  homepage: https://www.theeastafrican.co.ke
+  country: KE
+  region: Africa
+  domains: [theeastafrican.co.ke]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:theeastafrican.co.ke+when:3d&hl=en-US&gl=US&ceid=US:en", label: "The EastAfrican via Google News"}
+  ownership:
+    owner: "Nation Media Group"
+    parent: "Listed company; largest shareholder is the Aga Khan Fund for Economic Development"
+    type: public_company
+    funding: "Sales, advertising"
+    independence: not
+    independence_note: "Owned by the listed Nation Media Group"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_EastAfrican", title: "Wikipedia: The EastAfrican"}
+    - {url: "https://www.theeastafrican.co.ke", title: "The EastAfrican (homepage)"}
+  reliability: []
+
+- id: nation-kenya
+  name: "Daily Nation"
+  homepage: https://nation.africa/kenya
+  country: KE
+  region: Africa
+  domains: [nation.africa]
+  feeds:
+  - https://nation.africa/kenya/rss.xml
+  ownership:
+    owner: "Nation Media Group"
+    parent: "Listed company; largest shareholder is the Aga Khan Fund for Economic Development"
+    type: public_company
+    funding: "Sales, advertising"
+    independence: not
+    independence_note: "Owned by the listed Nation Media Group"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Daily_Nation", title: "Wikipedia: Daily Nation"}
+    - {url: "https://nation.africa/kenya", title: "Daily Nation (homepage)"}
+  reliability: []
+
+- id: mail-guardian
+  name: "Mail & Guardian"
+  homepage: https://mg.co.za
+  country: ZA
+  region: Africa
+  domains: [mg.co.za]
+  feeds:
+  - https://mg.co.za/atom/
+  ownership:
+    owner: "M&G Media"
+    parent: "Majority owned by the Media Development Investment Fund (impact investor in independent media)"
+    type: private_company
+    funding: "Subscriptions, advertising"
+    independence: partial
+    independence_note: "Owned by an investor in independent media; feed includes some sponsored posts"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Mail_&_Guardian", title: "Wikipedia: Mail & Guardian"}
+    - {url: "https://mg.co.za", title: "Mail & Guardian (homepage)"}
+  reliability: []
+
+- id: jeune-afrique
+  name: "Jeune Afrique"
+  homepage: https://www.jeuneafrique.com
+  country: FR
+  region: Africa
+  language: fr
+  domains: [jeuneafrique.com]
+  feeds:
+  - https://www.jeuneafrique.com/feed/
+  ownership:
+    owner: "Jeune Afrique Media Group"
+    parent: "Ben Yahmed family"
+    type: family_controlled
+    funding: "Subscriptions, advertising, events"
+    independence: partial
+    independence_note: "Family-controlled pan-African weekly"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Jeune_Afrique", title: "Wikipedia: Jeune Afrique"}
+    - {url: "https://www.jeuneafrique.com", title: "Jeune Afrique (homepage)"}
+  reliability: []
+
+- id: african-arguments
+  name: "African Arguments"
+  homepage: https://africanarguments.org
+  country: GB
+  region: Africa
+  domains: [africanarguments.org]
+  feeds:
+  - https://africanarguments.org/feed/
+  ownership:
+    owner: "Royal African Society"
+    parent: "UK charity"
+    type: nonprofit
+    funding: "Charity, grants"
+    independence: independent
+    independence_note: "Published by a charity"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Royal_African_Society", title: "Wikipedia: Royal African Society"}
+    - {url: "https://africanarguments.org", title: "African Arguments (homepage)"}
+  reliability: []
+
+- id: nikkei-asia
+  name: "Nikkei Asia"
+  homepage: https://asia.nikkei.com
+  country: JP
+  region: Southeast & East Asia
+  domains: [asia.nikkei.com, nikkei.com]
+  feeds:
+  - https://asia.nikkei.com/rss/feed/nar
+  ownership:
+    owner: "Nikkei Inc."
+    parent: "Largely owned by its employees and alumni"
+    type: employee_owned
+    funding: "Subscriptions, advertising"
+    independence: partial
+    independence_note: "Employee-owned Japanese business group"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Nikkei_Asia", title: "Wikipedia: Nikkei Asia"}
+    - {url: "https://asia.nikkei.com", title: "Nikkei Asia (homepage)"}
+  reliability: []
+
+- id: caixin-global
+  name: "Caixin Global"
+  homepage: https://www.caixinglobal.com
+  country: CN
+  region: Southeast & East Asia
+  domains: [caixinglobal.com, caixin.com]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:caixinglobal.com+when:3d&hl=en-US&gl=US&ceid=US:en", label: "Caixin Global via Google News"}
+  ownership:
+    owner: "Caixin Media"
+    parent: "Private Beijing media group founded by Hu Shuli"
+    type: private_company
+    funding: "Subscriptions, advertising"
+    independence: partial
+    independence_note: "Private, but works under Chinese press controls"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Caixin", title: "Wikipedia: Caixin"}
+    - {url: "https://www.caixinglobal.com", title: "Caixin Global (homepage)"}
+  reliability: []
+
+- id: scmp
+  name: "South China Morning Post"
+  homepage: https://www.scmp.com
+  country: HK
+  region: Southeast & East Asia
+  domains: [scmp.com]
+  feeds:
+  - https://www.scmp.com/rss/91/feed
+  ownership:
+    owner: "South China Morning Post Publishers"
+    parent: "Alibaba Group"
+    type: public_company
+    funding: "Subscriptions, advertising"
+    independence: not
+    independence_note: "Owned by Alibaba"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/South_China_Morning_Post", title: "Wikipedia: South China Morning Post"}
+    - {url: "https://www.scmp.com", title: "South China Morning Post (homepage)"}
+  reliability: []
+
+- id: hong-kong-free-press
+  name: "Hong Kong Free Press"
+  homepage: https://hongkongfp.com
+  country: HK
+  region: Southeast & East Asia
+  domains: [hongkongfp.com]
+  feeds:
+  - https://hongkongfp.com/feed/
+  ownership:
+    owner: "Hong Kong Free Press"
+    parent: "Nonprofit co-founded in 2015 by Tom Grundy"
+    type: nonprofit
+    funding: "Readers"
+    independence: independent
+    independence_note: "Reader-funded nonprofit"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Hong_Kong_Free_Press", title: "Wikipedia: Hong Kong Free Press"}
+    - {url: "https://hongkongfp.com", title: "Hong Kong Free Press (homepage)"}
+  reliability: []
+
+- id: the-irrawaddy
+  name: "The Irrawaddy"
+  homepage: https://www.irrawaddy.com
+  country: TH
+  region: Southeast & East Asia
+  domains: [irrawaddy.com]
+  feeds:
+  - https://www.irrawaddy.com/feed
+  ownership:
+    owner: "Irrawaddy Publishing Group"
+    parent: "Founded in 1990 by Burmese exiles in Thailand"
+    type: nonprofit
+    funding: "Grants, readers"
+    independence: independent
+    independence_note: "Exile media covering Myanmar"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Irrawaddy", title: "Wikipedia: The Irrawaddy"}
+    - {url: "https://www.irrawaddy.com", title: "The Irrawaddy (homepage)"}
+  reliability: []
+
+- id: frontier-myanmar
+  name: "Frontier Myanmar"
+  homepage: https://www.frontiermyanmar.net/en/
+  country: MM
+  region: Southeast & East Asia
+  domains: [frontiermyanmar.net]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:frontiermyanmar.net+when:14d&hl=en-US&gl=US&ceid=US:en", label: "Frontier Myanmar via Google News"}
+  ownership:
+    owner: "Frontier Myanmar"
+    parent: "Private Myanmar magazine"
+    type: private_company
+    funding: "Subscriptions, advertising, grants"
+    independence: independent
+    independence_note: "Few items appear in the feed"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Frontier_Myanmar", title: "Wikipedia: Frontier Myanmar"}
+    - {url: "https://www.frontiermyanmar.net/en/", title: "Frontier Myanmar (homepage)"}
+  reliability: []
+
+- id: malaysiakini
+  name: "Malaysiakini"
+  homepage: https://www.malaysiakini.com/en
+  country: MY
+  region: Southeast & East Asia
+  domains: [malaysiakini.com]
+  feeds:
+  - https://www.malaysiakini.com/rss/en/news.rss
+  ownership:
+    owner: "Mkini Dotcom"
+    parent: "Founded in 1999 by journalists Steven Gan and Premesh Chandran; owned by its founders and staff"
+    type: journalist_owned
+    funding: "Subscriptions, advertising"
+    independence: independent
+    independence_note: "Journalist-owned"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Malaysiakini", title: "Wikipedia: Malaysiakini"}
+    - {url: "https://www.malaysiakini.com/en", title: "Malaysiakini (homepage)"}
+  reliability: []
+
+- id: hankyoreh
+  name: "The Hankyoreh"
+  homepage: https://english.hani.co.kr
+  country: KR
+  region: Southeast & East Asia
+  domains: [hani.co.kr]
+  feeds:
+  - https://english.hani.co.kr/rss/english_edition/
+  ownership:
+    owner: "Hankyoreh Media Company"
+    parent: "Owned by its employees and tens of thousands of citizen shareholders"
+    type: employee_owned
+    funding: "Sales, advertising"
+    independence: independent
+    independence_note: "No controlling shareholder"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Hankyoreh", title: "Wikipedia: The Hankyoreh"}
+    - {url: "https://english.hani.co.kr", title: "The Hankyoreh (homepage)"}
+  reliability: []
+  lean: {rating: "Centre-left", rater: Wikipedia (political position in infobox), url: "https://en.wikipedia.org/wiki/The_Hankyoreh", status: needs_review}
+
+- id: daily-star-bd
+  name: "The Daily Star (Bangladesh)"
+  homepage: https://www.thedailystar.net
+  country: BD
+  region: South Asia
+  domains: [thedailystar.net]
+  feeds:
+  - https://www.thedailystar.net/top-news/rss.xml
+  ownership:
+    owner: "Mediaworld"
+    parent: "Transcom Group (Latifur Rahman family) and partners"
+    type: family_controlled
+    funding: "Sales, advertising"
+    independence: partial
+    independence_note: "Owned by a business group"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Daily_Star_(Bangladesh)", title: "Wikipedia: The Daily Star (Bangladesh)"}
+    - {url: "https://www.thedailystar.net", title: "The Daily Star (Bangladesh) (homepage)"}
+  reliability: []
+
+- id: kathmandu-post
+  name: "The Kathmandu Post"
+  homepage: https://kathmandupost.com
+  country: NP
+  region: South Asia
+  domains: [kathmandupost.com]
+  feeds:
+  - https://kathmandupost.com/rss
+  ownership:
+    owner: "Kantipur Media Group"
+    parent: "Sirohiya family"
+    type: family_controlled
+    funding: "Sales, advertising"
+    independence: partial
+    independence_note: "Family-controlled media group"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Kathmandu_Post", title: "Wikipedia: The Kathmandu Post"}
+    - {url: "https://kathmandupost.com", title: "The Kathmandu Post (homepage)"}
+  reliability: []
+
+- id: himal-southasian
+  name: "Himal Southasian"
+  homepage: https://www.himalmag.com
+  country: LK
+  region: South Asia
+  domains: [himalmag.com]
+  feeds:
+  - https://www.himalmag.com/feed/
+  ownership:
+    owner: "The Southasia Trust"
+    parent: "Nonprofit trust"
+    type: nonprofit
+    funding: "Grants, readers"
+    independence: independent
+    independence_note: "Nonprofit magazine"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Himal_Southasian", title: "Wikipedia: Himal Southasian"}
+    - {url: "https://www.himalmag.com", title: "Himal Southasian (homepage)"}
+  reliability: []
+
+- id: novaya-gazeta-europe
+  name: "Novaya Gazeta Europe"
+  homepage: https://novayagazeta.eu
+  country: LV
+  region: Europe
+  domains: [novayagazeta.eu]
+  feeds:
+  - https://novayagazeta.eu/feed/rss/en
+  ownership:
+    owner: "Novaya Gazeta Europe"
+    parent: "Exiled Russian journalists, based in Riga since 2022"
+    type: journalist_owned
+    funding: "Readers, grants"
+    independence: independent
+    independence_note: "Exile newsroom of Novaya Gazeta staff"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Novaya_Gazeta", title: "Wikipedia: Novaya Gazeta"}
+    - {url: "https://novayagazeta.eu", title: "Novaya Gazeta Europe (homepage)"}
+  reliability: []
+
+- id: istories
+  name: "iStories"
+  homepage: https://istories.media/en/
+  country: LV
+  region: Europe
+  domains: [istories.media]
+  feeds:
+  - https://istories.media/en/rss/all.xml
+  ownership:
+    owner: "iStories"
+    parent: "Founded in 2020 by Roman Anin and Olesya Shmagun; exiled"
+    type: journalist_owned
+    funding: "Readers, grants"
+    independence: independent
+    independence_note: "Exiled Russian investigative outlet"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/IStories", title: "Wikipedia: IStories"}
+    - {url: "https://istories.media/en/", title: "iStories (homepage)"}
+  reliability: []
+
+- id: the-insider
+  name: "The Insider"
+  homepage: https://theins.press/en
+  country: LV
+  region: Europe
+  domains: [theins.press, theins.ru]
+  feeds:
+  - https://theins.press/en/feed
+  ownership:
+    owner: "The Insider"
+    parent: "Founded by Roman Dobrokhotov; exiled"
+    type: journalist_owned
+    funding: "Readers, grants"
+    independence: independent
+    independence_note: "Exiled Russian investigative outlet"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_Insider_(website)", title: "Wikipedia: The Insider (website)"}
+    - {url: "https://theins.press/en", title: "The Insider (homepage)"}
+  reliability: []
+
+- id: ukrainska-pravda
+  name: "Ukrainska Pravda"
+  homepage: https://www.pravda.com.ua/eng/
+  country: UA
+  region: Europe
+  domains: [pravda.com.ua]
+  feeds:
+  - https://www.pravda.com.ua/eng/rss/
+  ownership:
+    owner: "Ukrainska Pravda"
+    parent: "Majority stake bought in 2021 by Tomáš Fiala (Dragon Capital); minority held by editor Olena Prytula"
+    type: private_company
+    funding: "Advertising, readers"
+    independence: partial
+    independence_note: "Majority owned by an investor"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Ukrainska_Pravda", title: "Wikipedia: Ukrainska Pravda"}
+    - {url: "https://www.pravda.com.ua/eng/", title: "Ukrainska Pravda (homepage)"}
+  reliability: []
+
+- id: eurasianet
+  name: "Eurasianet"
+  homepage: https://eurasianet.org
+  country: US
+  region: Europe
+  domains: [eurasianet.org]
+  feeds:
+  - https://eurasianet.org/rss
+  ownership:
+    owner: "Eurasianet"
+    parent: "Nonprofit based at Columbia University's Harriman Institute"
+    type: nonprofit
+    funding: "Grants, readers"
+    independence: independent
+    independence_note: "Covers Central Asia, the Caucasus, Russia and Turkey"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Eurasianet", title: "Wikipedia: Eurasianet"}
+    - {url: "https://eurasianet.org", title: "Eurasianet (homepage)"}
+  reliability: []
+
+- id: oc-media
+  name: "OC Media"
+  homepage: https://oc-media.org
+  country: GE
+  region: Europe
+  domains: [oc-media.org]
+  feeds:
+  - https://oc-media.org/feed/
+  ownership:
+    owner: "OC Media"
+    parent: "Journalist-run platform covering the North and South Caucasus"
+    type: journalist_owned
+    funding: "Grants, readers"
+    independence: independent
+    independence_note: "Journalist-run"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/OC_Media", title: "Wikipedia: OC Media"}
+    - {url: "https://oc-media.org", title: "OC Media (homepage)"}
+  reliability: []
+
+- id: rferl
+  name: "Radio Free Europe/Radio Liberty"
+  homepage: https://www.rferl.org
+  country: CZ
+  region: International
+  domains: [rferl.org]
+  feeds:
+  - https://www.rferl.org/api/
+  ownership:
+    owner: "RFE/RL, Inc."
+    parent: "Funded by the US Congress through the US Agency for Global Media"
+    type: state_owned
+    funding: "US government"
+    independence: partial
+    independence_note: "Government-funded; a statutory firewall separates newsroom and funder"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Radio_Free_Europe/Radio_Liberty", title: "Wikipedia: Radio Free Europe/Radio Liberty"}
+    - {url: "https://www.rferl.org", title: "Radio Free Europe/Radio Liberty (homepage)"}
+  reliability: []
+
+- id: politico-europe
+  name: "Politico Europe"
+  homepage: https://www.politico.eu
+  country: BE
+  region: Europe
+  domains: [politico.eu]
+  feeds:
+  - https://www.politico.eu/feed/
+  ownership:
+    owner: "Politico"
+    parent: "Axel Springer (Friede Springer and Mathias Döpfner)"
+    type: family_controlled
+    funding: "Subscriptions (Pro), advertising, events"
+    independence: not
+    independence_note: "Owned by Axel Springer"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Politico_Europe", title: "Wikipedia: Politico Europe"}
+    - {url: "https://www.politico.eu", title: "Politico Europe (homepage)"}
+  reliability: []
+
+- id: rapporteur
+  name: "Rapporteur (formerly Euractiv)"
+  homepage: https://www.euractiv.com
+  country: BE
+  region: Europe
+  domains: [euractiv.com]
+  feeds:
+  - https://www.euractiv.com/feed/
+  ownership:
+    owner: "Rapporteur"
+    parent: "Founded in 1999 by Christophe Leclercq as Euractiv; current owners not checked"
+    type: private_company
+    funding: "Advertising, sponsors, subscriptions"
+    independence: partial
+    independence_note: "Renamed from Euractiv; ownership needs review"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Rapporteur_(online_newspaper)", title: "Wikipedia: Rapporteur (online newspaper)"}
+    - {url: "https://www.euractiv.com", title: "Rapporteur (formerly Euractiv) (homepage)"}
+  reliability: []
+
+- id: notes-from-poland
+  name: "Notes from Poland"
+  homepage: https://notesfrompoland.com
+  country: PL
+  region: Europe
+  domains: [notesfrompoland.com]
+  feeds:
+  - https://notesfrompoland.com/feed/
+  ownership:
+    owner: "Notes from Poland"
+    parent: "Independent outlet founded by Stanley Bill"
+    type: reader_funded
+    funding: "Readers"
+    independence: independent
+    independence_note: "Reader-funded"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://notesfrompoland.com", title: "Notes from Poland (homepage)"}
+  reliability: []
+
+- id: kathimerini
+  name: "Kathimerini (English edition)"
+  homepage: https://www.ekathimerini.com
+  country: GR
+  region: Europe
+  domains: [ekathimerini.com]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:ekathimerini.com+when:2d&hl=en-US&gl=US&ceid=US:en", label: "Kathimerini via Google News"}
+  ownership:
+    owner: "Kathimerini Publishing"
+    parent: "Alafouzos family"
+    type: family_controlled
+    funding: "Sales, advertising"
+    independence: partial
+    independence_note: "Family-controlled daily"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Kathimerini", title: "Wikipedia: Kathimerini"}
+    - {url: "https://www.ekathimerini.com", title: "Kathimerini (English edition) (homepage)"}
+  reliability: []
+
+- id: courrier-international
+  name: "Courrier international"
+  homepage: https://www.courrierinternational.com
+  country: FR
+  region: International
+  language: fr
+  domains: [courrierinternational.com]
+  feeds:
+  - https://www.courrierinternational.com/feed/all/rss.xml
+  ownership:
+    owner: "Groupe Le Monde"
+    parent: "Le Monde group"
+    type: private_company
+    funding: "Sales, subscriptions, advertising"
+    independence: partial
+    independence_note: "Translates and excerpts articles from 900+ outlets worldwide"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Courrier_International", title: "Wikipedia: Courrier International"}
+    - {url: "https://www.courrierinternational.com", title: "Courrier international (homepage)"}
+  reliability: []
+
+- id: rnz-pacific
+  name: "RNZ Pacific"
+  homepage: https://www.rnz.co.nz/international/pacific-news
+  country: NZ
+  region: Oceania
+  domains: [rnz.co.nz]
+  feeds:
+  - https://www.rnz.co.nz/rss/pacific.xml
+  ownership:
+    owner: "Radio New Zealand"
+    parent: "New Zealand public broadcaster"
+    type: public_broadcaster
+    funding: "New Zealand government"
+    independence: partial
+    independence_note: "Public broadcaster"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/RNZ_Pacific", title: "Wikipedia: RNZ Pacific"}
+    - {url: "https://www.rnz.co.nz/international/pacific-news", title: "RNZ Pacific (homepage)"}
+  reliability: []
+
+- id: new-humanitarian
+  name: "The New Humanitarian"
+  homepage: https://www.thenewhumanitarian.org
+  country: CH
+  region: International
+  domains: [thenewhumanitarian.org]
+  feeds:
+  - https://www.thenewhumanitarian.org/rss/all.xml
+  ownership:
+    owner: "The New Humanitarian"
+    parent: "Nonprofit (formerly IRIN, spun off from the UN in 2015), Geneva"
+    type: nonprofit
+    funding: "Foundations, governments' grants, readers"
+    independence: independent
+    independence_note: "Nonprofit; some funding comes from governments"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/The_New_Humanitarian", title: "Wikipedia: The New Humanitarian"}
+    - {url: "https://www.thenewhumanitarian.org", title: "The New Humanitarian (homepage)"}
+  reliability: []
+
+- id: devex
+  name: "Devex"
+  homepage: https://www.devex.com
+  country: US
+  region: International
+  domains: [devex.com]
+  feeds:
+  - {url: "https://news.google.com/rss/search?q=site:devex.com+when:3d&hl=en-US&gl=US&ceid=US:en", label: "Devex via Google News"}
+  ownership:
+    owner: "Devex"
+    parent: "Private company founded by Raj Kumar"
+    type: private_company
+    funding: "Subscriptions, recruitment, events, partners"
+    independence: partial
+    independence_note: "Covers global development and aid"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Devex", title: "Wikipedia: Devex"}
+    - {url: "https://www.devex.com", title: "Devex (homepage)"}
+  reliability: []
+
+- id: global-voices
+  name: "Global Voices"
+  homepage: https://globalvoices.org
+  country: NL
+  region: International
+  domains: [globalvoices.org]
+  feeds:
+  - https://globalvoices.org/feed/
+  ownership:
+    owner: "Stichting Global Voices"
+    parent: "Nonprofit foundation; largely volunteer contributors"
+    type: nonprofit
+    funding: "Grants, donations"
+    independence: independent
+    independence_note: "Translates and reports on local media and citizens worldwide"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Global_Voices", title: "Wikipedia: Global Voices"}
+    - {url: "https://globalvoices.org", title: "Global Voices (homepage)"}
+  reliability: []
+
+- id: coda-story
+  name: "Coda Story"
+  homepage: https://www.codastory.com
+  country: US
+  region: International
+  domains: [codastory.com]
+  feeds:
+  - https://www.codastory.com/feed/
+  ownership:
+    owner: "Coda Media"
+    parent: "Nonprofit founded in 2016 by Natalia Antelava and Ilan Greenberg"
+    type: nonprofit
+    funding: "Foundations, readers"
+    independence: independent
+    independence_note: "Nonprofit"
+    notes: Seeded from the outlet's Wikipedia page and assistant knowledge on 2026-12-08; not re-checked against primary sources.
+    citations:
+    - {url: "https://en.wikipedia.org/wiki/Coda_Media", title: "Wikipedia: Coda Media"}
+    - {url: "https://www.codastory.com", title: "Coda Story (homepage)"}
   reliability: []

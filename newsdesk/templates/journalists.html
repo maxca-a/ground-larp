@@ -10,7 +10,7 @@
 and what they are posting. Posts come from the public RSS feed Bluesky and Mastodon publish for every profile; X has no free feed, so X accounts are links only.
 <b>Lean:</b> no published dataset rates individual journalists, so Ground Larp shows a personal rating only if you add one with its source, and otherwise the employer's.
 "Talking about" lists the tabs their recent posts and articles fall under, their hashtags, and words that recur across several posts.
-Saved to <code>journalists.yaml</code>.</p>
+Saved to <code>journalists.yaml</code>{% if me %}; who you follow is yours alone{% endif %}.</p>
 {% if beat %}<p>Showing people talking about <b>{{ beat }}</b> · <a href="{{ url_for('journalists') }}">show everyone</a></p>{% endif %}
 <div class="people">
 {% for j in people %}
@@ -24,8 +24,15 @@ Saved to <code>journalists.yaml</code>.</p>
     {% elif j.feed_status == 'error' %}<p class="warn small">Could not read posts: {{ j.feed_error }}</p>
     {% elif j.p.bluesky or j.p.mastodon %}<p class="muted small">Posts appear after the next fetch.</p>
     {% else %}<p class="muted small">No Bluesky or Mastodon account recorded.</p>{% endif %}
-    <div class="person-foot">{{ links(j.p) }}<a href="{{ url_for('journalist', jid=j.p.id) }}">All posts ({{ j.n_posts }}) and articles ({{ j.articles|length }}) →</a></div>
+    <div class="person-foot">{{ links(j.p) }}<a href="{{ url_for('journalist', jid=j.p.id) }}">All posts ({{ j.n_posts }}) and articles ({{ j.articles|length }}) →</a>
+      {% if me %}<form method="post" action="{{ url_for('follow_journalist', jid=j.p.id) }}"><input type="hidden" name="on" value="0"><button class="ghost tiny">Unfollow</button></form>{% endif %}</div>
   </article>
 {% else %}<p class="muted">No journalists yet. Add one, or edit <code>journalists.yaml</code>.</p>{% endfor %}
 </div>
+{% if others %}
+<section class="band"><h2 class="band-title">Followed by others here</h2>
+  <ul class="follow-list">{% for p in others %}<li><a href="{{ url_for('journalist', jid=p.id) }}">{{ p.name }}</a>
+    <span class="muted small">{{ p.role or '' }}{% if p.outlet_name %} · {{ p.outlet_name }}{% endif %}</span>
+    <form method="post" action="{{ url_for('follow_journalist', jid=p.id) }}"><input type="hidden" name="on" value="1"><button class="ghost tiny">Follow</button></form></li>{% endfor %}</ul>
+</section>{% endif %}
 {% endblock %}

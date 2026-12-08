@@ -58,7 +58,7 @@
 </form>
 {% if original_id %}
 <form method="post" action="{{ url_for('remove_journalist', jid=original_id) }}" class="danger-zone" onsubmit="return window.confirm('Remove {{ e.name }}?')">
-  <span class="muted">Removes them from <code>journalists.yaml</code> and deletes their collected posts.</span>
+  <span class="muted">{% if me %}Stops you following them. They are removed from <code>journalists.yaml</code>, with their collected posts, once nobody here follows them.{% else %}Removes them from <code>journalists.yaml</code> and deletes their collected posts.{% endif %}</span>
   <button class="danger">Remove</button>
 </form>
 {% endif %}

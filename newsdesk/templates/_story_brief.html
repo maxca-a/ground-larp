@@ -15,16 +15,16 @@
       {% endfor %}
     </div>
     <details class="drawn"><summary>Articles compared ({{ d['items']|length }})</summary><ul>
-      {% for it in d['items'] %}<li><a href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a> <span class="muted small">· {{ it.outlet }} · reliability {{ it.reliability }} · lean {{ it.lean }}{% if it.read %} · <b>read in full via smry</b>{% endif %}</span></li>{% endfor %}
+      {% for it in d['items'] %}<li><a href="{{ it.url }}" target="_blank" rel="noreferrer">{{ it.title }}</a> <span class="muted small">· {{ it.outlet }} · reliability {{ it.reliability }} · lean {{ it.lean }}{% if it.read %} · <b>read in full</b>{% endif %}</span></li>{% endfor %}
     </ul></details>
     <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}" class="redo">
-      <span class="muted small">{{ 'Compared' if d.out.script else 'Written' }} by {{ d.out.model }} {{ sb.built|ago }} from {{ d['items']|length }} outlets' coverage{% if d['items']|selectattr('read')|list %}, {{ d['items']|selectattr('read')|list|length }} read in full through smry{% endif %}, in its own words. Check what matters to you at the source.</span>
+      <span class="muted small">{{ 'Compared' if d.out.script else 'Written' }} by {{ d.out.model }} {{ sb.built|ago }} from {{ d['items']|length }} outlets' coverage{% if d['items']|selectattr('read')|list %}, {{ d['items']|selectattr('read')|list|length }} read in full{% endif %}, in its own words. Check what matters to you at the source.</span>
       <button class="ghost tiny">Redo</button>
       {% if d.out.script and sb.ai_ok %}<button class="tiny" name="ai" value="1" title="Uses your Claude plan">Have Claude write it</button>{% endif %}</form>
   {% elif d and d.out and d.out.error %}
     <p class="notice">Could not write it: {{ d.out.error }}</p>
     <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}"><button class="ghost">Try again</button></form>
-  {% elif sb.status == 'reading' %}<p class="muted"><span class="spinner inline"></span> Reading the articles in full through smry…</p>
+  {% elif sb.status == 'reading' %}<p class="muted"><span class="spinner inline"></span> Reading the articles in full…</p>
   {% elif sb.status == 'writing' %}<p class="muted"><span class="spinner inline"></span> {{ 'Claude is comparing the coverage… (about a minute)' if sb.ai_ok else 'Comparing the coverage…' }}</p>
   {% elif not sb.ai_ok %}<p class="muted small">A summary and cross-check of this story need Claude: {{ sb.ai_why }}</p>
   {% else %}<p class="muted"><span class="spinner inline"></span> Preparing…</p>{% endif %}

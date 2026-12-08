@@ -1,0 +1,11 @@
+{# The ☆ Save button for stories, articles and long reads (pressing it again removes the item). #}
+{% macro save_btn(kind, key, cid='', article_id='', url='', title='', outlet='', source_id='') -%}
+{% set on = is_saved(kind, key) %}
+<form method="post" action="{{ url_for('save_item') }}" class="save-form">
+  <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="cid" value="{{ cid }}">
+  <input type="hidden" name="article_id" value="{{ article_id }}"><input type="hidden" name="url" value="{{ url }}">
+  <input type="hidden" name="title" value="{{ title }}"><input type="hidden" name="outlet" value="{{ outlet }}">
+  <input type="hidden" name="source_id" value="{{ source_id or '' }}">
+  <button class="save-btn {{ 'on' if on }}" title="{{ 'Remove from Saved' if on else 'Save it to read later (Saved, in the menu)' }}">{{ '★ Saved' if on else '☆ Save' }}</button>
+</form>
+{%- endmacro %}

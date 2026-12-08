@@ -1,0 +1,14 @@
+<ol class="sub-steps">
+  <li>In your browser, log in to <b>{{ s.homepage or s.domains|first }}</b>.</li>
+  <li>Install a cookie-export extension once, such as <b>Get cookies.txt LOCALLY</b> (Chrome, Brave, Edge) or
+    <b>cookies.txt</b> (Firefox). Both work offline and export only when you click.</li>
+  <li>While on {{ s.name }}'s site, open the extension and <b>Export</b> (cookies.txt / Netscape, or JSON).</li>
+  <li>Choose the file below. Only the cookies for {{ s.domains|join(', ') or 'this outlet' }} are kept; the rest of the file is ignored.</li>
+</ol>
+<form method="post" action="{{ url_for('add_subscription', sid=s.id) }}" enctype="multipart/form-data" class="sub-form">
+  <input type="file" name="cookies" accept=".txt,.json,text/plain,application/json" required>
+  <button>Save login</button>
+</form>
+<p class="muted small">The cookies are your logged-in session: anyone holding them is logged in as you on that site. They are
+  stored on this machine only (<code>subscriptions/</code>, not in git, never synced, never shown again), used only to download
+  {{ s.name }}'s article pages, and deleted when you press <b>Remove subscription</b>. Logging out on the site also ends them.</p>
