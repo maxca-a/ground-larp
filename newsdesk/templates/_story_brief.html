@@ -19,7 +19,8 @@
     </ul></details>
     <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}" class="redo">
       <span class="muted small">{{ 'Compared' if d.out.script else 'Written' }} by {{ d.out.model }} {{ sb.built|ago }} from {{ d['items']|length }} outlets' coverage{% if d['items']|selectattr('read')|list %}, {{ d['items']|selectattr('read')|list|length }} read in full through smry{% endif %}, in its own words. Check what matters to you at the source.</span>
-      <button class="ghost tiny">Redo</button></form>
+      <button class="ghost tiny">Redo</button>
+      {% if d.out.script and sb.ai_ok %}<button class="tiny" name="ai" value="1" title="Uses your Claude plan">Have Claude write it</button>{% endif %}</form>
   {% elif d and d.out and d.out.error %}
     <p class="notice">Could not write it: {{ d.out.error }}</p>
     <form method="post" action="{{ url_for('story_brief_redo', cid=sb.cid) }}"><button class="ghost">Try again</button></form>

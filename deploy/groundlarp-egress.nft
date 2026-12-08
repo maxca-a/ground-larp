@@ -1,0 +1,18 @@
+# Firewall table for Ground Larp: /etc/groundlarp/egress.nft
+# Loaded by groundlarp-egress.service. A separate table: your other firewall rules are untouched.
+#
+# For connections the `groundlarp` user opens (the app and Claude Code), only the internet is
+# allowed. Private, loopback and link-local addresses (your LAN, WireGuard, this server's other
+# services) are refused, except DNS on port 53 so names still resolve. Replies to visitors who
+# open the page are "established" traffic, so the page itself stays reachable.
+table inet groundlarp {
+    chain output {
+        type filter hook output priority 0; policy accept;
+        meta skuid != "groundlarp" accept
+        ct state established,related accept
+        udp dport 53 accept
+        tcp dport 53 accept
+        ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16 } counter reject
+        ip6 daddr { ::1, fc00::/7, fe80::/10 } counter reject
+    }
+}

@@ -1,0 +1,48 @@
+# Ground Larp on the home server: /etc/systemd/system/groundlarp.service
+#
+# Runs as the `groundlarp` user, which owns nothing but /var/lib/groundlarp. On top of that,
+# systemd walls it in: it sees the rest of the disk read-only, and /home, /root and /run/user not
+# at all. It can't gain privileges or reach devices. Claude Code, started by the app, inherits all
+# of this. groundlarp-egress.service (started first) stops it from opening connections to your
+# home network.
+[Unit]
+Description=Ground Larp (newsdesk) news reader
+Wants=network-online.target
+After=network-online.target groundlarp-egress.service
+Requires=groundlarp-egress.service
+
+[Service]
+User=groundlarp
+Group=groundlarp
+UMask=0002
+WorkingDirectory=/var/lib/groundlarp/newsdesk
+Environment=HOME=/var/lib/groundlarp PYTHONUNBUFFERED=1
+EnvironmentFile=-/var/lib/groundlarp/newsdesk/.env
+ExecStart=/var/lib/groundlarp/newsdesk/.venv/bin/python -m newsdesk serve --host 0.0.0.0 --port 8765 --server
+Restart=on-failure
+RestartSec=5
+
+# --- the walls ---
+ProtectSystem=strict
+ReadWritePaths=/var/lib/groundlarp
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

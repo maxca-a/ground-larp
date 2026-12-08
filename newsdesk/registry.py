@@ -35,8 +35,16 @@ def load_yaml(path, default):
 
 
 def load_config(base_dir):
+    """config.yaml, then config.local.yaml on top: settings for this machine only (e.g. the
+    server's AI choices). config.local.yaml is not in git and never copied between machines;
+    a section such as `ai:` is merged key by key, so it only needs the keys that differ."""
     cfg = dict(DEFAULT_CONFIG)
     cfg.update(load_yaml(os.path.join(base_dir, "config.yaml"), {}))
+    for key, value in load_yaml(os.path.join(base_dir, "config.local.yaml"), {}).items():
+        if isinstance(value, dict) and isinstance(cfg.get(key), dict):
+            cfg[key] = {**cfg[key], **value}
+        else:
+            cfg[key] = value
     cfg["base_dir"] = base_dir
     if not os.path.isabs(cfg["database"]):
         cfg["database"] = os.path.join(base_dir, cfg["database"])

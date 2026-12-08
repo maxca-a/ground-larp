@@ -9,3 +9,4 @@ newsdesk.log
 .env
 cache/
 *.bak
+config.local.yaml

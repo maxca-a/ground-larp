@@ -31,14 +31,17 @@ and copy it to `~/Desktop` and `~/.local/share/applications` again.
 
 ## Home server
 
-A second copy runs on the home server (Gentoo, `max@192.168.1.175`, folder `~/newsdesk`) as a
-systemd *user* service. It listens on every interface at port 8765, so you open it at
+A second copy runs on the home server (Gentoo, `max@192.168.1.175`, folder
+`/var/lib/groundlarp/newsdesk`) as the sandboxed system service `groundlarp`, under its own user
+`groundlarp`. It listens on every interface at port 8765, so you open it at
 **http://192.168.1.175:8765** from the LAN or over WireGuard. **It has no login: never forward
 port 8765 on the router.**
 
-On the server it runs in *server mode* (`serve --host 0.0.0.0 --server`): no Stop button and no
-Claude. Instead of Claude, a story's cross-check is done by a script, the briefing is the plain
-digest and the Claude buttons explain that Claude runs only on the laptop. The laptop copy keeps Claude.
+On the server it runs in *server mode* (`serve --host 0.0.0.0 --server`): no Stop button, and
+Claude (Claude Code, logged in with your plan) may search the web but not fetch pages itself. The
+service can write only to `/var/lib/groundlarp`, can't see `/home`, and a firewall table refuses
+its connections to your home network. Which AI features run there is set in the server's
+`config.local.yaml` (see EXPLAINER.md §4 and §9).
 
 ### Two kinds of files
 
@@ -46,6 +49,7 @@ digest and the Claude buttons explain that Claude runs only on the laptop. The l
 |---|---|---|---|
 | **Code** | `newsdesk/`, `tests/`, `ratings/`, `requirements.txt`, `README.md`, `deploy/` | Here on the laptop (with Claude), saved in git | `./deploy.sh` (laptop → server) |
 | **Your settings** | `sources.yaml`, `config.yaml`, `journalists.yaml`, `experts.yaml`, `datasets.yaml` | Either machine, usually from the web page | Only on purpose: `pull-config` / `push-config` |
+| **This machine only** | `config.local.yaml` (overrides `config.yaml` on that machine, e.g. the server's AI choices) | On that machine, by hand | Never |
 | **Each machine's own** | `newsdesk.db` (articles, history), `.env` (keys), logs | Never copied after setup | — |
 
 `./deploy.sh` only ever sends **code**. It can't overwrite the outlets, tabs or journalists you
@@ -69,9 +73,9 @@ Run these on the laptop, in this folder (`cd ~/Downloads/newsdesk-local`), while
    ```bash
    ./deploy.sh
    ```
-   This copies the code to `~/newsdesk-staging` on the server, installs any new requirements,
+   This copies the code to `~/newsdesk-staging` (in max's home) on the server, installs any new requirements,
    and runs the tests there against the server's own settings. **Only if they pass** does it copy
-   the code into `~/newsdesk` and restart the service. It ends with
+   the code into `/var/lib/groundlarp/newsdesk` and restart the service. It ends with
    `==> Running: http://192.168.1.175:8765 (<commit> <message>)`. If a test fails, it prints the
    failure and stops; the server keeps running the previous version.
 5. **Check it:** open http://192.168.1.175:8765. `./deploy.sh status` shows which commit
@@ -91,7 +95,7 @@ The two copies have separate settings files. Edit sources or tabs on one machine
   ```bash
   ./deploy.sh push-config        # sends this folder's YAML files and restarts the server
   ```
-  Before overwriting, it saves the server's current copies in `~/newsdesk/backups/<date-time>/`.
+  Before overwriting, it saves the server's current copies in `/var/lib/groundlarp/newsdesk/backups/<date-time>/`.
   **Run `pull-config` first** if you might have edited anything on the server, or those edits are lost
   (they would only survive in that backup).
 
@@ -112,9 +116,9 @@ The two copies have separate settings files. Edit sources or tabs on one machine
   (Claude can read the printed failure), commit, and run `./deploy.sh` again.
 - **The new version misbehaves**: undo the last commit and send the result:
   `git revert HEAD` then `./deploy.sh`. `git log --oneline` lists earlier versions.
-- **Directly on the server** (`ssh max@192.168.1.175`): `systemctl --user status newsdesk`,
-  `systemctl --user restart newsdesk`, `systemctl --user stop newsdesk`,
-  `journalctl --user -u newsdesk -e` (its log).
+- **Directly on the server** (`ssh max@192.168.1.175`): `systemctl status groundlarp`,
+  `sudo systemctl restart groundlarp`, `sudo systemctl stop groundlarp`,
+  `journalctl -u groundlarp -e` (its log).
 
 ## Files you edit
 

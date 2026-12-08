@@ -50,6 +50,8 @@ def _claude_code_status():
     exe = claude_bin()
     if not exe:
         val = (False, "Claude Code is not installed (the `claude` command was not found).")
+    elif os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+        val = (True, "")      # logged in with a `claude setup-token` token (the home server)
     else:
         try:
             out = subprocess.run([exe, "auth", "status"], capture_output=True, text=True, timeout=30)
@@ -68,8 +70,6 @@ def _claude_code_status():
 
 def available(cfg):
     """(usable?, reason)."""
-    if cfg.get("server_mode"):
-        return False, "Claude runs only on the laptop copy of Ground Larp; this server shows the script versions."
     if not (cfg.get("ai") or {}).get("enabled"):
         return False, "Claude writing is off. Set ai: {enabled: true} in config.yaml to allow it."
     if backend(cfg) == "claude_code":
@@ -508,6 +508,10 @@ def _claude_code(cfg, prompt, system, tools=(), schema=None, timeout=600):
     """Run `claude -p` in an empty folder: no project files, no MCP servers, no saved session,
     only the tools named here (web reading and search, or none)."""
     exe = claude_bin()
+    if cfg.get("server_mode"):
+        # On the server Claude may search the web (run by Anthropic) but not fetch pages itself:
+        # a fetch would leave from the server, and article text could ask for a home-network address.
+        tools = tuple(t for t in tools if t != "WebFetch")
     workdir = os.path.join(cfg["base_dir"], "cache", "claude-run")
     os.makedirs(workdir, exist_ok=True)
     args = [exe, "-p", "--output-format", "json", "--no-session-persistence", "--strict-mcp-config",

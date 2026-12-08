@@ -1,4 +1,5 @@
-"""Flask web interface. Binds to 127.0.0.1 only: it is a personal, local tool."""
+"""Flask web interface. On the laptop it listens on 127.0.0.1 only; the home server runs it on
+every interface (serve --host 0.0.0.0 --server), see deploy/."""
 import json
 import os
 import re
@@ -34,7 +35,8 @@ INDEPENDENCE = {
 
 
 def create_app(base_dir, server_mode=False):
-    """server_mode: running on the home server (see deploy/): no Stop button, no Claude."""
+    """server_mode: running on the home server (see deploy/): no Stop button, and Claude may
+    not fetch web pages itself. Whether Claude is used at all is set in config(.local).yaml."""
     cfg = registry.load_config(base_dir)
     cfg["server_mode"] = server_mode
     app = Flask(__name__)
@@ -906,7 +908,8 @@ def create_app(base_dir, server_mode=False):
                 chosen.append(it)
         return items[:12], chosen
 
-    def start_story_brief(cid):
+    def start_story_brief(cid, use_ai):
+        """use_ai: Claude writes it; otherwise the script compares the coverage."""
         if story_jobs.get(cid):
             return
         story_jobs[cid] = "reading"
@@ -925,7 +928,7 @@ def create_app(base_dir, server_mode=False):
                             it["text"] = r["text"]
                             it["read"] = True
                 story_jobs[cid] = "writing"
-                if ai.available(cfg)[0]:
+                if use_ai and ai.available(cfg)[0]:
                     out = ai.write_story(cfg, arts[0]["title"], items)
                 else:
                     out = xcheck.story(arts[0]["title"], items)
@@ -944,8 +947,8 @@ def create_app(base_dir, server_mode=False):
         story_brief_schema(conn)
         row = conn.execute("SELECT * FROM story_briefs WHERE cid=?", (cid,)).fetchone()
         ok, why = ai.available(cfg)
-        if row is None and start and (not ok or (cfg.get("ai") or {}).get("story_auto", True)):
-            start_story_brief(cid)       # without Claude, the script cross-check runs instead
+        if row is None and start:   # Claude writes it if allowed to automatically, else the script
+            start_story_brief(cid, use_ai=ok and (cfg.get("ai") or {}).get("story_auto", True))
         return {"data": json.loads(row["data"]) if row else None, "built": row["built"] if row else None,
                 "status": story_jobs.get(cid), "ai_ok": ok, "ai_why": why, "cid": cid,
                 "smry_on": smry.enabled(cfg)}
@@ -958,9 +961,12 @@ def create_app(base_dir, server_mode=False):
     def story_brief_redo(cid):
         conn = db()
         story_brief_schema(conn)
+        old = conn.execute("SELECT data FROM story_briefs WHERE cid=?", (cid,)).fetchone()
+        was_script = bool(old and (json.loads(old["data"]).get("out") or {}).get("script"))
         conn.execute("DELETE FROM story_briefs WHERE cid=?", (cid,))
         conn.commit()
-        start_story_brief(cid)
+        # "Have Claude write it" sends ai=1; a plain Redo makes the same kind again
+        start_story_brief(cid, use_ai=request.form.get("ai") == "1" or (old is not None and not was_script))
         return redirect(url_for("story", cid=cid) + "#brief")
 
     # ---------- search ----------

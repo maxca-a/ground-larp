@@ -500,9 +500,30 @@ class NewsdeskTest(unittest.TestCase):
         home = c.get("/").get_data(as_text=True)
         self.assertNotIn("Stop Ground Larp", home)
         self.assertEqual(c.post("/quit").status_code, 403)
-        from newsdesk import ai
-        self.assertFalse(ai.available(app.config["NEWSDESK"])[0])
         self.assertIn("Stop Ground Larp", create_app(self.dir).test_client().get("/").get_data(as_text=True))
+
+    def test_server_claude_cannot_fetch_pages(self):
+        from unittest import mock
+        from newsdesk import ai
+        seen = {}
+
+        def fake_run(args, **kw):
+            seen["tools"] = args[args.index("--tools") + 1]
+            return mock.Mock(stdout='{"subtype": "success", "result": "ok"}', stderr="")
+        with mock.patch.object(ai, "claude_bin", return_value="/bin/claude"), \
+                mock.patch.object(ai.subprocess, "run", side_effect=fake_run):
+            for server, expect in ((True, "WebSearch"), (False, "WebSearch,WebFetch")):
+                ai._claude_code({"base_dir": self.dir, "server_mode": server, "ai": {}}, "q", "sys",
+                                tools=("WebSearch", "WebFetch"))
+                self.assertEqual(seen["tools"], expect)
+
+    def test_config_local_overrides(self):
+        with open(os.path.join(self.dir, "config.local.yaml"), "w") as fh:
+            fh.write("ai:\n  story_auto: false\nfetch_interval_minutes: 60\n")
+        cfg = registry.load_config(self.dir)
+        self.assertFalse(cfg["ai"]["story_auto"])
+        self.assertIn("enabled", cfg["ai"])                 # the rest of config.yaml's ai: is kept
+        self.assertEqual(cfg["fetch_interval_minutes"], 60)
 
 
 class ScriptVersionsTest(unittest.TestCase):

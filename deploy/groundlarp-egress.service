@@ -1,0 +1,15 @@
+# Loads the Ground Larp firewall table: /etc/systemd/system/groundlarp-egress.service
+# groundlarp.service requires it, so the app never runs without it.
+[Unit]
+Description=Ground Larp: block connections to the home network
+Before=groundlarp.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/sbin/nft delete table inet groundlarp
+ExecStart=/usr/sbin/nft -f /etc/groundlarp/egress.nft
+ExecStop=/usr/sbin/nft delete table inet groundlarp
+
+[Install]
+WantedBy=multi-user.target
