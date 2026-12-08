@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 import feedparser
 import requests
 
+from . import retention
 from .db import dumps, now
 from .registry import domain_of, match_topics
 
@@ -237,6 +238,9 @@ def fetch_feed(conn, feed, cfg, getter=http_get):
                 source_id = feed["source_id"]
                 outlet = (e.get("source") or {}).get("title")
             title = strip_outlet_suffix(title, outlet)
+            published = to_iso(e.get("published_parsed") or e.get("updated_parsed"))
+            if retention.too_old(cfg, "articles", published):
+                continue          # older than the retention window: it would only be pruned again
             summary = clean_text(e.get("summary"))
             if summary.startswith(title):          # Google News repeats the title as summary
                 summary = ""
@@ -245,8 +249,7 @@ def fetch_feed(conn, feed, cfg, getter=http_get):
             cur = conn.execute(
                 """INSERT OR IGNORE INTO articles (url, title, summary, author, published, fetched,
                        source_id, via_feed, topics, title_tokens, image) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                (link, title, summary, e.get("author"),
-                 to_iso(e.get("published_parsed") or e.get("updated_parsed")), now(), source_id, url,
+                (link, title, summary, e.get("author"), published, now(), source_id, url,
                  dumps(tags_for(title + " " + summary, feed, cfg)), " ".join(toks), image))
             if cur.rowcount:
                 new += 1

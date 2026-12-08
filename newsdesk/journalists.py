@@ -14,6 +14,7 @@ from collections import Counter
 
 import feedparser
 
+from . import retention
 from .db import dumps, now
 from .fetcher import STOPWORDS, clean_text, http_get, to_iso
 from .registry import load_yaml, match_topics
@@ -138,11 +139,13 @@ def fetch_posts(conn, cfg, getter=http_get):
                     else:
                         text = clean_text(e.get("summary") or e.get("description") or e.get("title"), 1000)
                         text = BSKY_PLACEHOLDER.sub("", text).strip()
+                    published = to_iso(e.get("published_parsed") or e.get("updated_parsed"))
+                    if retention.too_old(cfg, "posts", published):
+                        continue      # older than the retention window
                     cur = conn.execute(
                         "INSERT OR IGNORE INTO posts (journalist_id, platform, url, text, published, fetched) "
                         "VALUES (?,?,?,?,?,?)",
-                        (p["id"], platform, link, text,
-                         to_iso(e.get("published_parsed") or e.get("updated_parsed")), now()))
+                        (p["id"], platform, link, text, published, now()))
                     new += cur.rowcount
             except Exception as exc:  # one broken profile must not stop the others
                 errors.append(f"{platform}: {str(exc)[:200]}")

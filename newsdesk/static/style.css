@@ -271,7 +271,7 @@ table.sources .owner { max-width:240px; font-size:13px; }
 .tag-unvetted { font-style:normal; font-size:11px; color:var(--bad); margin-left:4px; }
 
 /* ---------- journalists ---------- */
-.people { display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:22px 28px; margin-top:20px; }
+.people { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap:22px 28px; margin-top:20px; }
 .person { border-top:3px solid var(--rule); padding-top:12px; display:flex; flex-direction:column; gap:8px; }
 .person-head { display:flex; gap:12px; align-items:center; }
 .person-head h3 { margin:0; font-size:18px; }
@@ -653,3 +653,62 @@ table.lr-data td { vertical-align:top; }
 @media (max-width: 900px) { .lr-cols { grid-template-columns:1fr; } }
 .lr-tag { display:inline-block; font-size:11px; padding:0 6px; margin-left:6px; border:1px solid var(--line); border-radius:9px; color:var(--muted); }
 .lr-tag.sugg { border-style:dashed; }
+
+/* ---------- phones ----------
+   Everything below applies to narrow screens only; the desktop layout above is untouched. */
+.people > *, .two > *, .hero > *, .lr-cols > * { min-width:0; }   /* long words can't widen a column */
+main { overflow-wrap:break-word; }
+.editor fieldset, .editor label { min-width:0; } .editor :is(.row2, .row3) > * { min-width:0; } .editor input, .editor textarea, .editor select { max-width:100%; }
+.post a, dl.facts dd, dl.pfacts dd { overflow-wrap:anywhere; }      /* long links in posts and facts */
+.cites { white-space:normal; }
+@media (max-width:700px) {
+  body { font-size:16px; }
+  .wrap { padding:0 14px; }
+
+  /* Header: compact, scrolls away with the page instead of covering a third of the screen */
+  header.site { position:static; }
+  .topbar .wrap { min-height:36px; gap:10px; }
+  .topbar .today { display:none; }
+  .theme-pick { margin-left:0; font-size:0; }                         /* hides the word "Theme" */
+  .topbar .fetch { min-width:0; }
+  .topbar .fetch span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .topbar .fetch button { white-space:nowrap; flex:none; }
+  .mainbar .wrap, [data-theme] .mainbar .wrap { display:flex; flex-wrap:wrap; height:auto; gap:0; padding-top:10px; padding-bottom:10px; }
+  .brand { font-size:24px; } .brand .logo { width:30px; height:30px; }
+  /* the main menu becomes one swipeable row, full width, like a news site's section bar */
+  nav.primary { order:3; position:relative; width:calc(100% + 28px); margin:8px -14px 0; padding:0 6px; height:auto;
+    overflow-x:auto; scrollbar-width:none; border-top:1px solid var(--line);
+    /* fade at the right edge: there is more to swipe to */
+    -webkit-mask-image:linear-gradient(90deg, #000 85%, transparent); mask-image:linear-gradient(90deg, #000 85%, transparent); }
+  nav.primary.at-end { -webkit-mask-image:none; mask-image:none; }
+  nav.primary::-webkit-scrollbar, nav.sections::-webkit-scrollbar { display:none; }
+  nav.primary a { white-space:nowrap; padding:11px 8px 9px; font-size:15px; }
+  form.search { order:2; width:100%; margin:10px 0 0; }
+  form.search input { flex:1; width:auto; min-width:0; }
+  .mainbar { border-bottom:1px solid var(--line); }
+  nav.sections { scrollbar-width:none; }
+  nav.sections .wrap { gap:18px; }
+  nav.sections a.edit-tabs { margin-left:0; }
+
+  /* Text sizes: headlines a little smaller, form fields at 16px so phones don't zoom in on them */
+  h1 { font-size:25px; margin-top:18px; }
+  .lead h2, .headline { font-size:24px; }
+  input, select, textarea, button { font-size:16px; }
+  .topbar select, .topbar button { font-size:13px; }
+
+  /* Wide tables slide sideways inside the page instead of pushing it wider */
+  table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table > tbody { display:table; width:100%; }                       /* still full width when it fits */
+  /* the outlet name stays in view while the other columns slide (rows keep their own colour) */
+  table.sources td:first-child, table.sources th:first-child { position:sticky; left:0; z-index:1; min-width:130px; }
+  table.sources tr:not(.unvetted-row, .out-row) > :first-child { background:var(--card, #fff); }   /* same as the table */
+
+  code, pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+  main img, video, iframe { max-width:100%; }
+  dl.facts { grid-template-columns:1fr; gap:2px; } dl.facts dd { margin-bottom:8px; }
+  dl.pfacts { grid-template-columns:72px minmax(0, 1fr); }
+  .badge { white-space:normal; flex-wrap:wrap; }
+
+  footer.site .wrap { gap:12px; }
+  footer.site .quit { margin-left:0; }
+}

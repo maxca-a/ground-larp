@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Flask, abort, g, redirect, render_template, request, url_for
 
-from . import ai, briefing as bf, dashboard, smry, xcheck, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
+from . import ai, briefing as bf, dashboard, retention, smry, xcheck, charts, data, editor, fetcher, journalists as jn, ratings, registry, research
 from .db import connect, loads, now
 
 OWNERSHIP_LABELS = {
@@ -97,10 +97,21 @@ def create_app(base_dir, server_mode=False):
         finally:
             data_state["refreshing"] = False
 
+    prune_daily = retention.Daily()
+
+    def run_prune():
+        try:
+            conn = connect(cfg["database"])
+            prune_daily(conn, cfg, log=lambda m: print(m, flush=True))
+            conn.close()
+        except Exception as exc:          # never let cleanup stop the scheduler
+            print(f"retention failed: {exc}", flush=True)
+
     def scheduler():
         while True:
             run_fetch()
             run_data_refresh()
+            run_prune()
             time.sleep(max(5, cfg["fetch_interval_minutes"]) * 60)
 
     app.start_scheduler = lambda: threading.Thread(target=scheduler, daemon=True).start()

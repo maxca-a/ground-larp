@@ -125,7 +125,7 @@ The two copies have separate settings files. Edit sources or tabs on one machine
 | File | Purpose |
 |---|---|
 | `sources.yaml` | Your base list of outlets: feeds, ownership chain, funding, ratings, citations |
-| `config.yaml` | Your tabs (keywords and searches) and discovery searches |
+| `config.yaml` | Your tabs (keywords and searches) and discovery searches; `retention:` sets how long old data is kept (default: articles and posts 90 days, see EXPLAINER.md §3) |
 | `journalists.yaml` | Journalists you follow: employer, beat, Bluesky / Mastodon / X accounts |
 | `ratings/` | The two published rating datasets (reliability, lean) with their citations |
 | `datasets.yaml` | Your own extra data series, shown under "Your series" on the Data page |

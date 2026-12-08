@@ -105,6 +105,8 @@ class NewsdeskTest(unittest.TestCase):
         # Tests never call Claude: switch AI writing off in the test copy of config.yaml.
         cp = os.path.join(self.dir, "config.yaml")
         txt = read(cp).replace("  enabled: true\n  backend:", "  enabled: false\n  backend:")
+        # The sample feeds have fixed dates: keep them whatever today's date (no retention skip).
+        txt += "\nretention: {articles: 0, posts: 0}\n"
         with open(cp, "w", encoding="utf-8") as fh:
             fh.write(txt)
         self.cfg = registry.load_config(self.dir)
@@ -516,6 +518,38 @@ class NewsdeskTest(unittest.TestCase):
                 ai._claude_code({"base_dir": self.dir, "server_mode": server, "ai": {}}, "q", "sys",
                                 tools=("WebSearch", "WebFetch"))
                 self.assertEqual(seen["tools"], expect)
+
+    def test_retention(self):
+        from datetime import datetime, timedelta, timezone
+        from newsdesk import retention, smry
+        fetcher.fetch_all(self.conn, self.cfg, getter=fake_getter, log=lambda *_: None)
+        def ago(d):
+            return (datetime.now(timezone.utc) - timedelta(days=d)).replace(microsecond=0).isoformat()
+        c = self.conn
+        old_id = c.execute("SELECT id FROM articles WHERE url LIKE '%bbc.co.uk/news/a2'").fetchone()[0]
+        cited = c.execute("SELECT id FROM articles WHERE url LIKE '%bbc.co.uk/news/a1'").fetchone()[0]
+        c.execute("UPDATE articles SET published=? WHERE id IN (?,?)", (ago(200), old_id, cited))
+        c.execute("UPDATE articles SET published=? WHERE id NOT IN (?,?)", (ago(1), old_id, cited))
+        c.execute("INSERT INTO claims (text, article_id, created) VALUES ('x', ?, ?)", (cited, ago(200)))
+        c.executescript(smry.SCHEMA)
+        c.execute("INSERT INTO smry_cache (url, fetched) VALUES ('u-old', ?), ('u-new', ?)", (ago(40), ago(2)))
+        c.executescript("CREATE TABLE IF NOT EXISTS story_briefs (cid INTEGER PRIMARY KEY, built TEXT, data TEXT)")
+        c.execute("INSERT INTO story_briefs VALUES (999999, ?, '{}')", (ago(1),))      # its story is gone
+        from newsdesk import briefing
+        c.executescript(briefing.SCHEMA)
+        c.execute("INSERT INTO briefings (day, built, data) VALUES (?, ?, '{}'), (?, ?, '{}')",
+                  (ago(100)[:10], ago(100), ago(3)[:10], ago(3)))
+        c.commit()
+        res = retention.prune(c, {"retention": {}})                        # the defaults
+        self.assertEqual((res["articles"], res["smry_cache"], res["briefings"], res["story_briefs"]), (1, 1, 1, 1))
+        ids = {r[0] for r in c.execute("SELECT id FROM articles")}
+        self.assertNotIn(old_id, ids)
+        self.assertIn(cited, ids)                                          # a claim cites it
+        self.assertEqual(c.execute("SELECT url FROM smry_cache").fetchall()[0][0], "u-new")
+        # Items already past the window are not fetched back in
+        self.assertTrue(retention.too_old({"retention": {}}, "articles", ago(120)))
+        self.assertFalse(retention.too_old({"retention": {}}, "articles", ago(10)))
+        self.assertFalse(retention.too_old({"retention": {"articles": 0}}, "articles", ago(5000)))
 
     def test_config_local_overrides(self):
         with open(os.path.join(self.dir, "config.local.yaml"), "w") as fh:

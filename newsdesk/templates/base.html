@@ -65,6 +65,15 @@ try {
 </div></footer>
 <div class="cat-mascot" aria-hidden="true"></div>
 <script>
+(function () {   /* phones: the menu row scrolls sideways; show the current page and drop the fade at the end */
+  var nav = document.querySelector('nav.primary'), on = nav && nav.querySelector('a.on');
+  if (!nav) return;
+  function show() { if (on && on.offsetLeft + on.offsetWidth > nav.clientWidth + nav.scrollLeft) nav.scrollLeft = on.offsetLeft - 20; edge(); }
+  function edge() { nav.classList.toggle('at-end', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4); }
+  nav.addEventListener('scroll', edge, { passive: true });
+  window.addEventListener('resize', show);
+  show();
+})();
 (function () {
   var sel = document.getElementById('theme-select');
   if (!sel) return;

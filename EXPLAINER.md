@@ -73,12 +73,27 @@ sources.yaml, config.yaml, …                         articles, stories, rating
 - **`newsdesk.db`** (SQLite, a single file) holds everything fetched or computed: articles,
   sources, briefings, story cross-checks, searches, data series and polls.
 - **`.env`** holds secrets: the smry API key, which reads full article texts. It isn't in git.
+- **Old data is removed automatically** (`retention.py`), once a day by the background loop:
+
+  | What | Kept for |
+  |---|---|
+  | Articles (except those a claim cites), journalists' posts | 90 days after publication |
+  | Full article texts read through smry | 30 days (read again if needed) |
+  | Briefings, story cross-checks | 90 days (cross-checks also go when their story's articles are gone) |
+  | Your searches and "Read & cross-check" results | 365 days |
+  | Data series and polls | Forever: each refresh replaces values, so they don't grow |
+
+  The fetchers also skip feed items already older than the limit, so nothing pruned comes back
+  as "new". When a fifth of the file is free space, it's compacted. Change a limit under
+  `retention:` in `config.yaml` or `config.local.yaml` (e.g. `retention: {articles: 180}`; `0`
+  keeps forever). `python -m newsdesk prune --compact` runs it now and prints the file size.
 
 ### The code, file by file (`newsdesk/` folder)
 
 | File | Role |
 |---|---|
-| `__main__.py` | Command line: `init`, `fetch`, `data`, `serve` (with `--host`, `--port`, `--server`). |
+| `retention.py` | Removes old articles, posts, cached texts, briefings (see "Where things are stored") |
+| `__main__.py` | Command line: `init`, `fetch`, `data`, `prune`, `serve` (with `--host`, `--port`, `--server`). |
 | `app.py` | The web server: every page and button, and the background loop. |
 | `db.py` | Database tables, plus upgrades for older database files. |
 | `registry.py` | Loads the YAML files and copies them into the database. |
