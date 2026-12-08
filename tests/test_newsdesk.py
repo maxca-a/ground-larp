@@ -110,6 +110,12 @@ class NewsdeskTest(unittest.TestCase):
         with open(cp, "w", encoding="utf-8") as fh:
             fh.write(txt)
         self.cfg = registry.load_config(self.dir)
+        # Tests never download article pages: the full-text reader fails at once, as if offline.
+        from unittest import mock
+        import requests
+        net = mock.patch("newsdesk.fulltext.requests.get", side_effect=requests.ConnectionError("no network in tests"))
+        net.start()
+        self.addCleanup(net.stop)
         self.conn = connect(self.cfg["database"])
         registry.sync_sources(self.conn, self.dir, self.cfg)
         registry.sync_datasets(self.conn, self.dir)
@@ -617,11 +623,16 @@ class NewsdeskTest(unittest.TestCase):
         from unittest import mock
         from newsdesk import translate
         c = self.conn
-        self.assertEqual(c.execute("SELECT language FROM sources WHERE id='ciper'").fetchone()[0], "es")
+        # its own Spanish and French outlets, whatever this machine's sources.yaml holds
+        self.cfg["translation"] = {"enabled": True, "keep": ["en", "fr"]}
+        for sid, lang in (("ciper", "es"), ("test-fr", "fr")):
+            c.execute("INSERT INTO sources (id, name, first_seen, language) VALUES (?, ?, '2026-12-08', ?) "
+                      "ON CONFLICT(id) DO UPDATE SET language=excluded.language", (sid, sid.upper(), lang))
+        feed = "https://example.cl/feed"
+        c.execute("INSERT OR IGNORE INTO feeds (url, source_id, kind) VALUES (?, 'ciper', 'source')", (feed,))
         self.assertEqual(c.execute("SELECT language FROM sources WHERE id='bbc-news'").fetchone()[0], "en")
         self.assertTrue(translate.wanted(self.cfg, "es"))
-        self.assertFalse(translate.wanted(self.cfg, "fr"))          # kept as published (config.yaml)
-        feed = c.execute("SELECT url FROM feeds WHERE source_id='ciper'").fetchone()[0]
+        self.assertFalse(translate.wanted(self.cfg, "fr"))          # kept as published
         c.execute("INSERT INTO articles (url, title, summary, published, fetched, source_id, via_feed, topics, title_tokens) "
                   "VALUES ('https://bbc/x', 'Chile votes in presidential runoff election', '', '2026-12-08T10:00:00+00:00', "
                   "'2026-12-08T10:00:00+00:00', 'bbc-news', 'f', '[]', 'chile votes presidential runoff election')")
